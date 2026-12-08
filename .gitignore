@@ -1,0 +1,23 @@
+# 构建产物
+build/
+out/
+
+# 本地工具链（体积大，不入库）
+jdk/
+sdk/
+
+# 临时下载与第三方 APK
+downloads/
+ADBKeyboard.apk
+
+# 日志与调试截图
+*.log
+screen_*.png
+
+# 编辑器 / 助手会话 / 本机工具链报告
+.claude/
+toolchain-report.md
+
+# vendor 的压缩包与临时解压目录
+vendor/*-tmp/
+vendor/*.tgz

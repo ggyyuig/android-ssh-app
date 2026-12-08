@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0D1117</color>
+
+    <color name="top_bar">#0D1117</color>
+    <color name="top_bar_text">#E6EDF3</color>
+
+    <color name="background">#F6F8FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#1F2328</color>
+    <color name="text_secondary">#57606A</color>
+    <color name="divider">#D0D7DE</color>
+    <color name="accent">#0969DA</color>
+
+    <color name="terminal_bg">#0D1117</color>
+    <color name="terminal_fg">#E6EDF3</color>
+    <color name="terminal_cursor">#58A6FF</color>
+
+    <color name="danger">#CF222E</color>
+
+    <!-- 主页面头部与列表 -->
+    <color name="text_tertiary">#8C959F</color>
+    <color name="card_stroke">#E4E9EE</color>
+
+    <color name="header_gradient_start">#0D1117</color>
+    <color name="header_gradient_end">#161B22</color>
+    <color name="header_divider">#21262D</color>
+    <color name="header_subtitle">#8B949E</color>
+
+    <color name="count_badge_bg">#1C2128</color>
+    <color name="count_badge_stroke">#30363D</color>
+    <color name="count_badge_text">#C9D1D9</color>
+
+    <!-- 认证方式徽章 -->
+    <color name="auth_badge_bg">#EDF4FD</color>
+    <color name="auth_badge_stroke">#C8DFF7</color>
+    <color name="auth_badge_text">#0969DA</color>
+
+    <!-- 按钮渐变与点击涟漪 -->
+    <color name="button_gradient_start">#1F6FEB</color>
+    <color name="button_gradient_end">#388BFD</color>
+    <color name="ripple_light">#33FFFFFF</color>
+    <color name="ripple_accent">#1A0969DA</color>
+
+    <!-- 头像底色：按服务器名称散列取色 -->
+    <color name="avatar_blue">#1F6FEB</color>
+    <color name="avatar_purple">#8957E5</color>
+    <color name="avatar_green">#1F883D</color>
+    <color name="avatar_amber">#BF8700</color>
+    <color name="avatar_red">#CF222E</color>
+    <color name="avatar_cyan">#0969DA</color>
+</resources>

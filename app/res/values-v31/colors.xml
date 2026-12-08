@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ 使用系统 Material You 动态强调色 -->
+    <color name="accent">@android:color/system_accent1_500</color>
+</resources>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SSH 客户端</string>
+    <string name="main_title">我的服务器</string>
+    <string name="main_subtitle">点击连接，长按管理</string>
+    <string name="theme_light">☀️ 亮色</string>
+    <string name="theme_dark">🌙 暗色</string>
+    <string name="server_count_placeholder">0</string>
+
+    <string name="add_server">＋ 添加服务器</string>
+    <string name="empty_servers">🖥️\n\n还没有服务器\n点击下方按钮，添加你的第一台服务器</string>
+    <string name="empty_servers_icon">🖥️</string>
+    <string name="empty_servers_title">还没有服务器</string>
+    <string name="empty_servers_hint">点击下方按钮，添加你的第一台服务器</string>
+
+    <string name="edit_server_title">编辑服务器</string>
+    <string name="add_server_title">添加服务器</string>
+    <string name="edit_subtitle">配置连接与认证信息</string>
+
+    <string name="section_basic">基本信息</string>
+    <string name="section_auth">认证</string>
+    <string name="auth_key_badge">🔑 密钥</string>
+    <string name="auth_password_badge">🔓 密码</string>
+
+    <string name="label_name">名称</string>
+    <string name="label_host">主机</string>
+    <string name="label_port">端口</string>
+    <string name="label_user">用户名</string>
+    <string name="label_auth_type">认证方式</string>
+    <string name="label_private_key">私钥</string>
+    <string name="label_passphrase">私钥口令（可选）</string>
+    <string name="label_password">密码</string>
+
+    <string name="hint_name">例如：生产服务器</string>
+    <string name="hint_host">例如：192.168.1.10 或 example.com</string>
+    <string name="hint_port">22</string>
+    <string name="hint_user">例如：root</string>
+    <string name="hint_private_key">粘贴 PEM 格式私钥内容</string>
+    <string name="hint_passphrase">私钥有口令时填写</string>
+    <string name="hint_password">登录密码</string>
+
+    <string name="import_key">从文件导入私钥</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="edit">编辑</string>
+    <string name="delete">删除</string>
+    <string name="delete_title">删除服务器</string>
+    <string name="delete_message">确定要删除“%1$s”吗？</string>
+    <string name="saved">已保存</string>
+
+    <string name="connecting">正在连接…</string>
+    <string name="connecting_server">正在连接 %1$s…</string>
+    <string name="connected">已连接</string>
+    <string name="disconnected">已断开</string>
+    <string name="disconnected_unknown">未知原因</string>
+    <string name="connection_lost">连接已断开</string>
+    <string name="back">返回</string>
+
+    <string name="error_name_required">请输入名称</string>
+    <string name="error_host_required">请输入主机地址</string>
+    <string name="error_port_invalid">请输入 1-65535 之间的端口</string>
+    <string name="error_user_required">请输入用户名</string>
+    <string name="error_key_required">请粘贴或导入私钥</string>
+    <string name="error_password_required">请输入密码</string>
+    <string name="import_key_failed">无法读取所选文件</string>
+
+    <string name="auth_key">私钥</string>
+    <string name="auth_password">密码</string>
+    <string-array name="auth_type_labels">
+        <item>@string/auth_key</item>
+        <item>@string/auth_password</item>
+    </string-array>
+</resources>

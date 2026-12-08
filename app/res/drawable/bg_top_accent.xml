@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主页顶部的一条细渐变，替代厚重的大黑条 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#A371F7"
+        android:startColor="#1F6FEB"
+        android:type="linear" />
+</shape>
