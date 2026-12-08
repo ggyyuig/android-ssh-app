@@ -22,7 +22,7 @@
 | --- | --- |
 | 语言 | Java 8（纯 Java，无 Kotlin / 无 AndroidX） |
 | 终端前端 | WebView + [xterm.js 5.5.0](https://xtermjs.org/) + addon-fit |
-| SSH / SFTP | [JSch 0.2.20](http://www.jcraft.com/jsch/) |
+| SSH / SFTP | [JSch 0.2.20](https://github.com/mwiede/jsch)（mwiede 维护分支） |
 | 加密 Provider | [BouncyCastle 1.70](https://www.bouncycastle.org/) |
 | 构建 | aapt2 + javac + d8（失败时回退 r8）+ zipalign + apksigner |
 | 版本 | minSdk 26（Android 8.0）/ targetSdk 34 |
@@ -59,6 +59,7 @@ android-ssh-app/
 1. 准备 JDK 17，放到项目根目录 `jdk/`（`jdk/bin/java.exe`、`javac.exe`、`keytool.exe`、`jar.exe`）。
 2. 准备 Android SDK：
    - `sdk/build-tools/34.0.0/`（含 `aapt2.exe`、`zipalign.exe`、`lib/d8.jar`、`lib/apksigner.jar`）
+   - `sdk/cmdline-tools/latest/lib/r8.jar`（build-tools 34.0.0 的 d8 处理 JSch 0.2.20 会失败，构建会自动回退到它）
    - `sdk/platforms/android-34/android.jar`
 3. 确认 `vendor/xterm/`、`vendor/jsch-0.2.20.jar`、`vendor/bcprov-jdk15on-1.70.jar` 存在。
 4. 执行：

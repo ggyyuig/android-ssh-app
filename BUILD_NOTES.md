@@ -6,12 +6,13 @@
 
 - 脚本路径：`android-ssh-app/build.sh`
 - 产物路径：`android-ssh-app/out/sshclient.apk`
-- 目标平台：minSdk 26、targetSdk 34、versionCode 1、versionName 1.0
+- 目标平台：minSdk 26、targetSdk 34、versionCode 1、versionName 1.0.0
 - 文件编码：UTF-8（无 BOM），LF 换行
 
 ## 1. 前置条件
 
-脚本开头会逐个检查以下路径，缺失时打印具体缺项后 `exit 1`：
+脚本开头会逐个检查以下固定路径，缺失时打印具体缺项后 `exit 1`；`vendor/jsch-*.jar` 与
+`vendor/bcprov-*.jar` 在步骤 2 动态匹配版本号，缺失时同样会退出：
 
 | 路径 | 作用 |
 |---|---|
@@ -34,6 +35,8 @@
 - 必须使用 Git Bash（依赖 `cygpath` 做 `/c/...` → `C:/...` 路径转换）。
 - 必须能调用 `unzip`（Git Bash 自带）做产物检查。
 - `zip` 不是必需：当前 Git Bash 默认没有 `zip.exe`，脚本会自动改用 JDK 的 `jar.exe`。
+- build-tools 34.0.0 的 d8 处理 JSch 0.2.20 会抛 NPE，脚本会自动改用
+  `sdk/cmdline-tools/latest/lib/r8.jar` 里的 D8，请确保该文件存在。
 - 项目路径建议不含空格和中文；脚本本身已对路径加引号，但第三方工具对特殊路径兼容性不一。
 
 ## 2. 快速开始
@@ -96,7 +99,7 @@ aapt2 compile --dir app/res -o build/res.zip
 aapt2 link -o build/base.apk -I sdk/platforms/android-34/android.jar \
   --manifest app/AndroidManifest.xml --auto-add-overlay build/res.zip \
   -A app/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0
+  --version-code 1 --version-name 1.0.0
 ```
 
 说明：`build/res.zip` 作为位置参数传入（aapt2 link 的标准资源输入方式）；aapt2 的 `-R`
@@ -108,7 +111,7 @@ aapt2 link -o build/base.apk -I sdk/platforms/android-34/android.jar \
 - 把编译后的资源与 `AndroidManifest.xml` 链接成二进制格式，生成 `resources.arsc`；
 - 把 `app/assets/` 原样打进 APK 的 `assets/`；
 - 在 `build/gen/` 生成 `R.java`（包名 `com.sshclient.app`），供 javac 使用；
-- 命令行注入 minSdk/targetSdk 与版本号（清单里没有 `<uses-sdk>`）；
+- 清单已声明 minSdk/targetSdk 与版本号，命令行参数保持一致；最终产物以清单值为准；
 - 输出不含 dex 的基础 APK：`build/base.apk`。
 
 ### 步骤 5：javac 编译 Java 源码
@@ -277,8 +280,8 @@ java -jar sdk/build-tools/34.0.0/lib/apksigner.jar verify --print-certs out/sshc
 - 调试签名（口令 `android`）仅供测试安装；对外分发请替换 keystore，并妥善保管私钥。
 - `app/assets/xterm*.js/css` 是构建时复制产物；需要升级前端库请改 `vendor/xterm/` 后重跑。
 - `build/` 可随时删除；若想后续构建沿用同一签名，保留 `build/debug.keystore`。
-- 版本号、minSdk/targetSdk 目前写在 `build.sh` 的 aapt2 link 参数里；修改时两边保持一致
-  （minSdk 26 也是 d8 `--min-api 26` 的依据）。
+- 版本号、minSdk/targetSdk 实际以 `app/AndroidManifest.xml` 为准；`build.sh` 的 aapt2 link
+  参数需与清单保持一致（minSdk 26 也是 d8 `--min-api 26` 的依据）。
 - 脚本只使用项目内 JDK 与 SDK，不依赖系统安装的 Java，也不修改 PATH/环境变量。
 - 当前组合（应用 + JSch + BouncyCastle）生成单个 `classes.dex`；如未来依赖膨胀触发多 dex，
   脚本会把 `classes*.dex` 全部写入 APK 根目录。
