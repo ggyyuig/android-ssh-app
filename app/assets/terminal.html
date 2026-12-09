@@ -410,7 +410,7 @@
         padding: 12px;
         background: var(--card);
         border: 1px solid var(--border);
-        border-radius: 16px;
+        border-radius: 6px;
         transition: background .12s, transform .08s;
     }
 
@@ -425,10 +425,17 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 17px;
-        background: #0D1117;
-        border: 1px solid var(--border);
-        border-radius: 11px;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .tile-icon svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+        pointer-events: none;
     }
 
     .tile-name {
@@ -3794,64 +3801,87 @@
     };
 
     // ---------------- 命令数据 ----------------
+    // Windows and Android use the same monochrome paths for command shortcuts.
+    var commandGlyphs = {
+        "monitor": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4\"/>",
+        "user": "<circle cx=\"12\" cy=\"8\" r=\"3\"/><path d=\"M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2\"/>",
+        "chip": "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"2\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3\"/>",
+        "disk": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 13h18m-4 3h1m-4 0h1\"/>",
+        "folder": "<path d=\"M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+        "memory": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 10h2m2 0h2m2 0h2M7 17v3m5-3v3m5-3v3\"/>",
+        "wrench": "<path d=\"M14 6a5 5 0 0 0-5 6l-5 5a2 2 0 0 0 3 3l5-5a5 5 0 0 0 6-6l-3 3-3-3 3-3z\"/>",
+        "pin": "<path d=\"M12 21s6-5 6-11a6 6 0 0 0-12 0c0 6 6 11 6 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>",
+        "port": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"14\" rx=\"2\"/><path d=\"M8 18v3m8-3v3M8 8v3m4-3v3m4-3v3\"/>",
+        "network": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M12 8v4m-6 4v-4h12v4\"/>",
+        "file": "<path d=\"M6 3h8l4 4v14H6zM14 3v5h4m-9 5h6m-6 4h6\"/>",
+        "lock": "<rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3m-4 4v3\"/>",
+        "box": "<path d=\"m12 3 8 4v10l-8 4-8-4V7zm-8 4 8 4 8-4m-8 4v10m-4-16 8 4\"/>",
+        "layers": "<path d=\"m3 8 9-5 9 5-9 5zm0 4 9 5 9-5M3 16l9 5 9-5\"/>",
+        "star": "<path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-3-5.5 3 1-6.2L3 9.6l6.2-.9z\"/>"
+    };
+    function commandIcon(key) {
+        var path = Object.prototype.hasOwnProperty.call(commandGlyphs, key) ? commandGlyphs[key] : commandGlyphs.file;
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + path + '</svg>';
+    }
+
     var BUILTIN = [
         {
             group: '服务器概况', items: [
-                { icon: '🖥️', label: '系统版本', desc: '装的是什么系统、哪个版本', view: 'os',
+                { icon: 'monitor', label: '系统版本', desc: '装的是什么系统、哪个版本', view: 'os',
                   cmd: "grep -E '^(PRETTY_NAME|VERSION_ID|ID)=' /etc/os-release 2>/dev/null; echo '@@'; uname -r; echo '@@'; hostname; echo '@@'; uptime -p 2>/dev/null || uptime" },
-                { icon: '👤', label: '当前用户', desc: '我现在是哪个账户、有什么权限', view: 'text',
+                { icon: 'user', label: '当前用户', desc: '我现在是哪个账户、有什么权限', view: 'text',
                   cmd: 'whoami && id' },
-                { icon: '🧩', label: '内核信息', desc: '系统内核和硬件架构', view: 'text',
+                { icon: 'chip', label: '内核信息', desc: '系统内核和硬件架构', view: 'text',
                   cmd: 'uname -a' }
             ]
         },
         {
             group: '存储空间', items: [
-                { icon: '💽', label: '磁盘空间', desc: '每个分区用了多少、还剩多少', view: 'disk',
+                { icon: 'disk', label: '磁盘空间', desc: '每个分区用了多少、还剩多少', view: 'disk',
                   cmd: 'df -Pk' },
-                { icon: '📁', label: '目录占用', desc: '当前目录下哪些文件夹最占地方', view: 'dir',
+                { icon: 'folder', label: '目录占用', desc: '当前目录下哪些文件夹最占地方', view: 'dir',
                   cmd: 'du -sk * 2>/dev/null | sort -rn | head -n 30' },
-                { icon: '🧠', label: '内存详情', desc: '内存用了多少、还剩多少', view: 'mem',
+                { icon: 'memory', label: '内存详情', desc: '内存用了多少、还剩多少', view: 'mem',
                   cmd: 'free -k' },
-                { icon: '🔧', label: '硬盘分区', desc: '硬盘和分区的结构', view: 'text',
+                { icon: 'wrench', label: '硬盘分区', desc: '硬盘和分区的结构', view: 'text',
                   cmd: 'lsblk' }
             ]
         },
         {
             group: '运行状态', items: [
-                { icon: '🔥', label: 'CPU 占用 TOP10', desc: '哪些程序最吃 CPU', view: 'proc',
+                { icon: 'chip', label: 'CPU 占用 TOP10', desc: '哪些程序最吃 CPU', view: 'proc',
                   cmd: 'ps -eo pid,user,pcpu,pmem,comm --sort=-pcpu | head -n 11' },
-                { icon: '🧮', label: '内存占用 TOP10', desc: '哪些程序最吃内存', view: 'proc',
+                { icon: 'memory', label: '内存占用 TOP10', desc: '哪些程序最吃内存', view: 'proc',
                   cmd: 'ps -eo pid,user,pcpu,pmem,comm --sort=-pmem | head -n 11' },
-                { icon: '🛠️', label: '失败的服务', desc: '哪些后台服务没启动', view: 'text',
+                { icon: 'wrench', label: '失败的服务', desc: '哪些后台服务没启动', view: 'text',
                   cmd: 'systemctl --failed --no-pager 2>/dev/null || echo "没有 systemd，或全部服务正常"' }
             ]
         },
         {
             group: '网络', items: [
-                { icon: '📍', label: 'IP 地址', desc: '服务器的网卡和 IP', view: 'net',
+                { icon: 'pin', label: 'IP 地址', desc: '服务器的网卡和 IP', view: 'net',
                   cmd: 'ip -o -4 addr show 2>/dev/null || ifconfig 2>/dev/null' },
-                { icon: '🚪', label: '监听端口', desc: '哪些程序在对外开放端口', view: 'ports',
+                { icon: 'port', label: '监听端口', desc: '哪些程序在对外开放端口', view: 'ports',
                   cmd: 'ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null' },
-                { icon: '📡', label: '能否上网', desc: '测试服务器能不能访问外网', view: 'text',
+                { icon: 'network', label: '能否上网', desc: '测试服务器能不能访问外网', view: 'text',
                   cmd: 'ping -c 4 1.1.1.1' }
             ]
         },
         {
             group: '排查问题', items: [
-                { icon: '🗒️', label: '系统日志', desc: '最近的系统报错和警告', view: 'logs',
+                { icon: 'file', label: '系统日志', desc: '最近的系统报错和警告', view: 'logs',
                   cmd: 'journalctl -xe --no-pager 2>/dev/null | tail -n 60' },
-                { icon: '🔐', label: '登录记录', desc: '最近谁登录过服务器', view: 'logs',
+                { icon: 'lock', label: '登录记录', desc: '最近谁登录过服务器', view: 'logs',
                   cmd: 'tail -n 50 /var/log/auth.log 2>/dev/null || tail -n 50 /var/log/secure 2>/dev/null' }
             ]
         },
         {
             group: 'Docker', items: [
-                { icon: '🐳', label: '运行中的容器', desc: '正在跑的容器', view: 'text',
+                { icon: 'box', label: '运行中的容器', desc: '正在跑的容器', view: 'text',
                   cmd: 'docker ps 2>/dev/null || echo "没有安装 Docker"' },
-                { icon: '🖼️', label: '全部镜像', desc: '本机有哪些镜像', view: 'text',
+                { icon: 'layers', label: '全部镜像', desc: '本机有哪些镜像', view: 'text',
                   cmd: 'docker images 2>/dev/null || echo "没有安装 Docker"' },
-                { icon: '💾', label: '占用空间', desc: 'Docker 占了多少磁盘', view: 'text',
+                { icon: 'disk', label: '占用空间', desc: 'Docker 占了多少磁盘', view: 'text',
                   cmd: 'docker system df 2>/dev/null || echo "没有安装 Docker"' }
             ]
         }
@@ -3881,7 +3911,7 @@
         var html = '<div class="cmd-tile" data-cmd="' + escapeHtml(cmd) + '"'
             + ' data-label="' + escapeHtml(label) + '"'
             + ' data-view="' + escapeHtml(view || 'text') + '">';
-        html += '<div class="tile-icon">' + icon + '</div>';
+        html += '<div class="tile-icon">' + commandIcon(icon) + '</div>';
         html += '<div class="tile-name">' + escapeHtml(label) + '</div>';
         if (desc) {
             html += '<div class="tile-desc">' + escapeHtml(desc) + '</div>';
@@ -3900,7 +3930,7 @@
         if (custom.length) {
             html += '<div class="group-title">我保存的命令</div>';
             custom.forEach(function (item) {
-                html += tileHtml('⭐', item.cmd, item.cmd, '自定义命令', true, 'text');
+                html += tileHtml('star', item.cmd, item.cmd, '自定义命令', true, 'text');
             });
         }
         BUILTIN.forEach(function (group) {

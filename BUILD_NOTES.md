@@ -6,7 +6,7 @@
 
 - 脚本路径：`android-ssh-app/build.sh`
 - 产物路径：`android-ssh-app/out/sshclient.apk`
-- 目标平台：minSdk 26、targetSdk 34、versionCode 5、versionName V1.1.1
+- 目标平台：minSdk 26、targetSdk 34、versionCode 6、versionName V1.1.2
 - 文件编码：UTF-8（无 BOM），LF 换行
 
 ## 1. 前置条件

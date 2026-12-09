@@ -2,7 +2,7 @@
 
 纯 Java 编写的 Android SSH 客户端。没有 Kotlin、没有 AndroidX、没有 Gradle——整个应用由 `app/` 下的 Java 源码和手写构建脚本直接编译成 APK。
 
-当前版本：**V1.1.1**。本版更新和安装包见 [GitHub Releases](https://github.com/ggyyuig/android-ssh-app/releases/latest)，此前累计更新见 [UPDATE_REPORT_R10.md](UPDATE_REPORT_R10.md)。
+当前版本：**V1.1.2**。本版更新和安装包见 [GitHub Releases](https://github.com/ggyyuig/android-ssh-app/releases/latest)，本次改动见 [CHANGELOG.md](CHANGELOG.md)，此前累计更新见 [UPDATE_REPORT_R10.md](UPDATE_REPORT_R10.md)。
 
 目标是把服务器管理从「终端里敲命令」变成「看得懂的图形界面」：首页直接显示多台服务器状态，详情页用磁贴、图形化结果和 SFTP 管理器，同时保留随时可用的终端。
 
@@ -30,7 +30,7 @@
 | 加密 Provider | [BouncyCastle 1.70](https://www.bouncycastle.org/) |
 | 后台会话 | `TerminalService` 前台服务（specialUse） |
 | 构建 | aapt2 + javac + d8（失败时回退 r8）+ zipalign + apksigner |
-| 版本 | V1.1.1（versionCode 5），minSdk 26（Android 8.0）/ targetSdk 34 |
+| 版本 | V1.1.2（versionCode 6），minSdk 26（Android 8.0）/ targetSdk 34 |
 
 ## 目录结构
 
