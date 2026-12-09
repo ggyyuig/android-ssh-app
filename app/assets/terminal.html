@@ -1122,6 +1122,394 @@
         border-color: var(--accent);
         color: #FFFFFF;
     }
+    /* Keep the terminal chrome quiet and give content the space. */
+    #topbar { gap: 7px; padding: 6px 12px; background: var(--panel); min-height: 56px; }
+    .server-block { gap: 8px; }
+    .conn-dot, .conn-dot.ok, .conn-dot.err { width: 8px; height: 8px; box-shadow: none; }
+    .theme-toggle { width: 44px; height: 44px; border-color: transparent; background: transparent; border-radius: 8px; }
+    .theme-toggle.mode-toggle-text { min-width: 48px; padding: 0 7px; background: var(--card-2); color: var(--text); }
+    .theme-toggle:focus-visible, .quick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    #server-name { font-size: 15px; }
+    #server-sub { margin-top: 2px; }
+    .section-caption { color: var(--muted); font-size: 11px; font-weight: 650; padding: 9px 14px 0; flex: 0 0 auto; }
+    #stats { padding-top: 6px; padding-bottom: 2px; gap: 7px; }
+    .stat-card { background: var(--panel); border-color: var(--border-soft); border-radius: 10px; padding-block: 8px; }
+    #quick-bar { gap: 6px; padding-block: 6px; border-bottom: 1px solid var(--border-soft); }
+    .quick-btn, .quick-btn.secondary { min-height: 40px; padding: 6px 8px; background: transparent; border-color: transparent; border-radius: 8px; color: var(--muted); }
+    #open-files { color: var(--accent); background: var(--panel); border-color: var(--border-soft); }
+    #output-wrap { border-radius: 10px; }
+    .output-head { padding-block: 4px; letter-spacing: 0; }
+    .output-head button { min-height: 34px; }
+    @media (max-height: 510px) {
+        .section-caption { display: none; }
+        #topbar { min-height: 48px; padding-block: 2px; }
+        #quick-bar { padding-block: 2px; }
+    }
+
+    /* Workbench V2: one task per screen, one live terminal instance. */
+    #topbar { min-height: 51px; padding: 3px 14px; }
+    #workspace-nav {
+        display: flex; flex: 0 0 auto; gap: 22px; padding: 0 15px;
+        background: var(--panel); color: var(--muted);
+        border-bottom: 1px solid var(--border-soft);
+    }
+    #workspace-nav button {
+        position: relative; border: 0; background: none; color: inherit;
+        font: 650 14px inherit; font-family: inherit; font-weight: 650; font-size: 14px;
+        min-height: 43px; padding: 0 7px;
+    }
+    #workspace-nav button[aria-pressed="true"] { color: var(--accent); }
+    #workspace-nav button[aria-pressed="true"]::after {
+        content: ""; position: absolute; left: 6px; right: 6px; bottom: 0;
+        height: 2px; border-radius: 2px; background: var(--accent);
+    }
+    #workspace-nav button:focus-visible, #key-visibility:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: -2px;
+    }
+    #view-center:not(.inline-terminal-open) > #output-wrap,
+    #view-center:not(.inline-terminal-open) > #output-resize,
+    #view-center:not(.inline-terminal-open) > #keys,
+    #view-center:not(.inline-terminal-open) > #input-bar { display: none !important; }
+    #overview-terminal {
+        flex: 0 0 auto; min-height: 40px; margin: 0 14px 6px; padding: 0 12px;
+        text-align: start; border: 1px solid var(--border-soft); border-radius: 9px;
+        background: var(--panel); color: var(--accent); font: inherit; font-size: 13px;
+    }
+    #overview-terminal::after { content: "+"; float: inline-end; }
+    #overview-terminal[aria-expanded="true"]::after { content: "−"; }
+    #overview-terminal:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+    #view-center.inline-terminal-open #input-bar { margin-bottom: 0; }
+    #view-center .section-caption { padding: 14px 14px 0; font-size: 12px; }
+    #terminal-host { flex: 1 1 auto; min-height: 0; background: var(--code-bg); }
+    #terminal-host #terminal .xterm { padding: 7px 6px 6px 12px; }
+    #terminal-host #keys { margin: 0; padding: 5px 10px; border-top: 1px solid var(--border-soft); }
+    #keys[hidden] { display: none !important; }
+    #terminal-host #input-bar {
+        margin: 0; gap: 6px; padding: 6px 8px;
+        padding-bottom: max(6px, env(safe-area-inset-bottom));
+        background: var(--panel); border-top: 1px solid var(--border-soft);
+    }
+    #terminal-host #command-input { min-width: 0; }
+    #terminal-host #run-btn { box-shadow: none; padding-inline: 11px; border-radius: 8px; }
+    #key-visibility {
+        flex: 0 0 auto; min-height: 42px; padding: 0 8px; border-radius: 8px;
+        border: 1px solid var(--border); background: var(--field);
+        color: var(--muted); font: inherit; font-size: 12px;
+    }
+    #key-visibility[aria-expanded="true"] { color: var(--accent); }
+    @media (max-width: 360px) {
+        #terminal-host #input-bar { gap: 4px; padding-inline: 5px; }
+        #terminal-host #run-btn, #key-visibility { padding-inline: 6px; }
+        #terminal-host #save-btn { width: 34px; }
+    }
+    /* Monitor is the secondary screen's home; utility panels open on demand. */
+    .monitor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 14px 5px; }
+    .monitor-heading h1 { font-size:20px; line-height:1.25; margin:0 0 3px; color:var(--text); }
+    .monitor-tagline { color:var(--muted); font-size:12px; }
+    #refresh-stats { flex:0 0 auto; min-height:40px; padding:0 12px; border-radius:8px; border:1px solid var(--border);
+        background:var(--panel); color:var(--accent); font:inherit; font-size:13px; }
+    #stats { padding:8px 14px 9px; gap:7px; }
+    #stats .stat-card { width:calc((100% - 14px)/3); min-width:91px; background:var(--panel);
+        border-color:var(--border); padding:9px 8px; border-radius:10px; }
+    #stats .stat-label { font-size:11px; letter-spacing:0; }
+    #stats .stat-value { font-size:19px; }
+    #stats .stat-value.small { font-size:13px; }
+    #stats .stat-sub { font-size:10px; }
+    #cmd-grid[hidden] { display:none !important; }
+    .overview-spacer { display:none; flex:1 1 0; min-height:0; }
+    #cmd-grid[hidden] + .overview-spacer { display:block; }
+    #commands-toggle[aria-expanded="true"] { color:var(--accent); }
+    @media (max-height: 490px) {
+        .monitor-heading { padding-top:5px; }
+        .monitor-tagline { display:none; }
+        #stats .stat-card { padding-block:5px; }
+    }
+    /* A quiet utility layout; use one accent and let the numbers carry the screen. */
+    #topbar { padding-inline:16px; background:var(--bg); border-bottom:0; }
+    #topbar .theme-toggle { font-size:12px; border-color:var(--border-soft); height:38px; }
+    #workspace-nav { background:var(--bg); padding-inline:16px; }
+    #workspace-nav button { padding-inline:2px; font-family:inherit; }
+    #workspace-nav button[aria-pressed="true"]::after { left:0; right:0; }
+    .monitor-heading { padding:17px 16px 8px; }
+    .monitor-heading h1 { font-size:22px; letter-spacing:-.02em; }
+    .monitor-tagline { font-size:11px; font-variant-numeric:tabular-nums; }
+    .monitor-actions { display:flex; gap:6px; }
+    .monitor-actions button, #refresh-stats {
+        min-height:40px; padding:0 10px; border:1px solid var(--border);
+        border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:12px;
+    }
+    #stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+        overflow-x:hidden; overflow-y:auto; max-height:42vh; padding:3px 16px 12px; }
+    #stats[data-density="compact"] { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    #stats[data-density="list"] { grid-template-columns:minmax(0,1fr); }
+    #stats .stat-card { width:auto; min-width:0; padding:12px; border-radius:8px; background:var(--panel); border-color:var(--border-soft); }
+    #stats[data-density="regular"] .stat-card:last-child:nth-child(odd) { grid-column:1 / -1; }
+    #stats .stat-label { color:var(--muted); font-size:11px; font-weight:650; }
+    #stats .stat-value { margin:6px 0 2px; color:var(--text); font:700 25px ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+    #stats .stat-value.small { font-size:16px; }
+    #stats .stat-sub { color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }
+    #stats[data-density="compact"] .stat-card { padding:8px; }
+    #stats[data-density="compact"] .stat-value { font-size:20px; }
+    #stats[data-density="compact"] .stat-value.small { font-size:13px; }
+    #stats[data-density="list"] .stat-card { display:grid; grid-template-columns:minmax(48px,1fr) minmax(0,auto);
+        gap:2px 10px; align-items:center; padding:8px 10px; }
+    #stats[data-density="list"] .stat-value { margin:0; text-align:right; font-size:17px; }
+    #stats[data-density="list"] .stat-sub { grid-column:2; text-align:right; }
+    #stats[data-density="list"] .bar { grid-column:1 / -1; margin-top:3px; }
+    #quick-bar { padding:3px 16px 8px; gap:5px; }
+    #quick-bar .quick-btn { background:var(--panel); color:var(--text); border:1px solid var(--border-soft); border-radius:6px; }
+    #view-center #overview-terminal { margin:0 16px 8px; }
+    #run-btn { background:var(--blue); box-shadow:none; }
+    .layout-kit { color:var(--text); }
+    .layout-head { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px; }
+    .layout-kit h2 { margin:0; font-size:18px; }
+    .layout-kit p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .layout-kit button { min-height:40px; border:1px solid var(--border); border-radius:6px;
+        background:var(--panel); color:var(--text); font:inherit; font-size:12px; padding:0 9px; }
+    .layout-kit button:disabled { opacity:.35; }
+    .layout-modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    .layout-modes button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:var(--field); }
+    .layout-rows { max-height:34vh; overflow:auto; margin:12px 0 8px; border-top:1px solid var(--border-soft); }
+    .layout-row { display:flex; gap:5px; align-items:center; min-height:48px; border-bottom:1px solid var(--border-soft); }
+    .layout-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    .layout-add { width:100%; }
+    /* Monitor first: one reading per line, one overflow menu, one terminal strip. */
+    #workspace-tools { position:relative; flex:0 0 auto; z-index:25; }
+    #workspace-tools summary {
+        display:grid; place-items:center; width:44px; height:44px; cursor:pointer;
+        list-style:none; color:var(--text); font:600 25px/1 system-ui,sans-serif;
+    }
+    #workspace-tools summary::-webkit-details-marker { display:none; }
+    #workspace-tool-list {
+        display:grid; position:absolute; inset-inline-end:0; top:100%; width:176px;
+        border:1px solid var(--border); border-radius:7px; background:var(--panel);
+        padding:4px 0;
+    }
+    #workspace-tools:not([open]) #workspace-tool-list { display:none; }
+    #workspace-tool-list button {
+        min-height:44px; padding:0 13px; border:0; border-radius:0; background:transparent;
+        color:var(--text); font:inherit; font-size:13px; text-align:start;
+    }
+    #workspace-tool-list button:active, #workspace-tool-list button:focus-visible { background:var(--field); }
+    #app:has(#mode-toggle[aria-pressed="true"]) #workspace-tool-list .monitor-tool { display:none; }
+    #view-center { overflow-y:auto; overscroll-behavior:contain; }
+    .monitor-heading {
+        flex:0 0 auto; min-height:35px; padding:5px 16px 0; justify-content:flex-end;
+        color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums;
+    }
+    #stats { max-height:none; padding:0 16px; margin-bottom:10px; }
+    #stats[data-density="list"] { gap:0; }
+    #stats[data-density="list"] .stat-card {
+        border:0; border-top:1px solid var(--border-soft); border-radius:0; background:none;
+        grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); min-height:59px; padding:12px 0;
+    }
+    #stats[data-density="list"] .stat-card:last-child { border-bottom:1px solid var(--border-soft); }
+    #stats[data-density="list"] .stat-label { grid-row:1 / span 2; margin:0; font-size:14px; color:var(--text); }
+    #stats[data-density="list"] .stat-value { font-size:17px; overflow-wrap:anywhere; }
+    #stats[data-density="list"] .stat-value.small { font-size:14px; }
+    #stats[data-density="list"] .stat-sub { font-size:11px; overflow-wrap:anywhere; }
+    #stats[data-density="list"] .bar { display:none !important; }
+    #cmd-grid:not([hidden]) { flex:0 0 auto; max-height:35vh; }
+    #view-center #overview-terminal {
+        margin:0 16px 0; padding:0; min-height:46px; border:0; border-radius:0;
+        background:none; color:var(--text); font-weight:600;
+    }
+    #view-center #overview-terminal::after { color:var(--muted); font-size:16px; }
+    #view-center #output-wrap { margin:0 16px; border-radius:6px 6px 0 0; flex-shrink:0; }
+    #view-center #output-resize { margin-inline:16px; flex-shrink:0; }
+    #view-center > #keys {
+        display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:0 16px; padding:5px;
+        gap:3px; background:var(--panel); border:1px solid var(--border-soft); border-top:0;
+        overflow:visible;
+    }
+    #view-center > #keys button {
+        min-width:0; min-height:40px; padding:0; border-radius:4px; font:600 12px/1 ui-monospace,monospace;
+    }
+    #view-center > #input-bar { margin:0 16px 12px; padding:5px; gap:5px; border:1px solid var(--border-soft); border-top:0; }
+    #view-center > #input-bar #key-visibility { display:none; }
+    #view-center > #input-bar #save-btn { width:42px; }
+    #view-center > #input-bar #run-btn { padding-inline:12px; border-radius:5px; }
+    #view-center > #input-bar #command-input { padding-inline:9px; border-radius:5px; }
+    #view-center.inline-terminal-open #input-bar { margin-bottom:12px; }
+    /* Opening the inline console swaps the dashboard for a live top strip. */
+    #view-center:not(.inline-terminal-open) #mini-stats { display:none; }
+    #view-center:not(.inline-terminal-open) #stats { flex-shrink:0; }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .stat-card {
+        min-height:clamp(75px,12vh,114px); padding:14px 0 11px; gap:3px 12px;
+    }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .stat-value { font-size:25px; }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .stat-value.small { font-size:18px; }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .stat-sub { font-size:12px; }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .bar:not([style*="display: none"]) {
+        display:block !important; margin-top:7px; height:3px; background:var(--border-soft);
+    }
+    #view-center:not(.inline-terminal-open) #stats[data-density="list"] .bar span {
+        background:var(--accent); box-shadow:none;
+    }
+    #view-center.inline-terminal-open > .monitor-heading, #view-center.inline-terminal-open > #stats,
+    #view-center.inline-terminal-open > #output-resize, #view-center.inline-terminal-open #toggle-output {
+        display:none;
+    }
+    #mini-stats {
+        flex:0 0 auto; display:flex; align-items:flex-start; margin:0 16px;
+        min-height:60px; padding:9px 0 6px; border-bottom:1px solid var(--border-soft);
+        overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain;
+    }
+    #mini-stats::-webkit-scrollbar { display:none; }
+    .mini-stat {
+        flex:1 0 30%; min-width:0; padding:0 9px; display:flex; flex-direction:column; gap:2px;
+        border-inline-end:1px solid var(--border-soft);
+    }
+    .mini-stat:first-child { padding-inline-start:0; }
+    .mini-stat:last-child { border-inline-end:0; padding-inline-end:0; }
+    .mini-stat-label { color:var(--muted); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #mini-stats .stat-value, #mini-stats .stat-sub {
+        color:var(--text); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        font:650 12px/1.14 ui-monospace,monospace;
+    }
+    #mini-stats .stat-sub { color:var(--muted); font-size:11px; }
+    #view-center.inline-terminal-open > #overview-terminal { min-height:38px; }
+    #view-center.inline-terminal-open > #output-wrap {
+        flex:1 0 88px; height:auto !important; min-height:88px; max-height:none;
+    }
+    #view-center.inline-terminal-open #input-bar { margin-bottom:max(9px,env(safe-area-inset-bottom)); }
+    @media (max-height: 490px) {
+        #view-center.inline-terminal-open > #overview-terminal { min-height:32px; }
+        #mini-stats { min-height:52px; padding:5px 0; }
+        #view-center > #keys button { min-height:36px; }
+    }
+    /* One shared readings element shrinks into the top strip. The live shell fits once. */
+    :root.inline-transition { view-transition-name:none; }
+    .inline-transition #stats, .inline-transition #mini-stats { view-transition-name:monitor-readings; }
+    .inline-transition #overview-terminal { view-transition-name:console-toggle; }
+    .inline-transition #view-center > #output-wrap { view-transition-name:console-output; }
+    .inline-transition #view-center > #keys { view-transition-name:console-keys; }
+    .inline-transition #view-center > #input-bar { view-transition-name:console-input; }
+    .inline-transition::view-transition { pointer-events:none; }
+    ::view-transition-group(*) {
+        animation-duration:312ms; animation-timing-function:cubic-bezier(.2,.66,.22,1);
+    }
+    :root[data-inline-direction="close"]::view-transition-group(*) { animation-duration:270ms; }
+    ::view-transition-old(monitor-readings), ::view-transition-new(monitor-readings) {
+        height:100%; object-fit:fill;
+    }
+    ::view-transition-old(monitor-readings) { animation:reading-out 175ms ease-in both; }
+    ::view-transition-new(monitor-readings) { animation:reading-in 250ms cubic-bezier(.2,.66,.22,1) 48ms both; }
+    ::view-transition-new(console-output) { animation:console-reveal 290ms cubic-bezier(.16,.58,.25,1) 26ms both; }
+    ::view-transition-old(console-output) { animation:console-retract 210ms cubic-bezier(.4,0,.65,.7) both; }
+    ::view-transition-new(console-keys), ::view-transition-new(console-input) {
+        animation:console-controls-in 220ms cubic-bezier(.17,.67,.25,1) 79ms both;
+    }
+    ::view-transition-new(console-input) { animation-delay:101ms; }
+    ::view-transition-old(console-keys), ::view-transition-old(console-input) {
+        animation:console-controls-out 135ms ease-in both;
+    }
+    @keyframes reading-in { from {opacity:0;transform:translateY(11px);} to {opacity:1;transform:translateY(0);} }
+    @keyframes reading-out { to {opacity:0;} }
+    @keyframes console-reveal { from {opacity:0;clip-path:inset(0 0 83% 0);transform:translateY(-6px);} to {opacity:1;clip-path:inset(0);transform:translateY(0);} }
+    @keyframes console-retract { to {opacity:0;clip-path:inset(0 0 75% 0);} }
+    @keyframes console-controls-in { from {opacity:0;transform:translateY(11px);} to {opacity:1;transform:translateY(0);} }
+    @keyframes console-controls-out { to {opacity:0;transform:translateY(4px);} }
+    @media (prefers-reduced-motion: reduce) {
+        ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration:1ms !important; }
+    }
+    #app { font-family:system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    #topbar .conn-dot { box-shadow:none; }
+    #workspace-tools summary { font-size:21px; }
+    #stats .stat-value, #mini-stats .stat-value, #mini-stats .stat-sub, #view-center > #keys button {
+        font-family:"Roboto Mono",Consolas,"Liberation Mono",monospace;
+    }
+    #stats .stat-label { font-weight:550; }
+    #view-center #overview-terminal { font-weight:550; }
+    #view-center > #keys { padding:3px 5px; background:var(--bg); }
+    #view-center > #keys button { background:none; border-color:var(--border-soft); font-weight:500; }
+    #view-center > #keys button:active { background:var(--field); border-color:var(--border); }
+    #view-center > #keys button.active { background:var(--field); border-color:var(--accent); color:var(--accent); }
+    #view-center > #input-bar, #terminal-host > #input-bar { background:var(--bg); }
+    #input-bar #save-btn, #terminal-host #input-bar #save-btn {
+        width:46px; border:0; border-radius:4px; font-size:12px; background:none;
+    }
+    #input-bar #run-btn {
+        border:1px solid var(--border); background:var(--field); color:var(--accent); font-weight:600;
+    }
+    #detail-tools {
+        display:flex; flex:0 0 auto; align-items:stretch; justify-content:space-between; gap:10px;
+        margin:0 16px; border-top:1px solid var(--border-soft);
+    }
+    #detail-tools > button, #view-center #detail-tools > #overview-terminal {
+        margin:0; min-height:44px; padding:0 2px; color:var(--text); background:none; border:0;
+        border-radius:0; font:inherit; font-size:13px; font-weight:550; white-space:nowrap;
+    }
+    #view-center #detail-tools > #overview-terminal::after { margin-inline-start:9px; }
+    #detail-tools > #commands-toggle[aria-expanded="true"] { color:var(--accent); }
+    #view-center:not(.inline-terminal-open) > #stats { flex:1 1 auto; min-height:0; align-content:start; }
+    #view-center:not(.inline-terminal-open) > #detail-tools:last-of-type { margin-bottom:6px; }
+    #view-center.inline-terminal-open > #detail-tools { border-top:0; }
+    /* Visibility follows the work area, but expanded preference belongs to the commands toggle. */
+    #view-center.inline-terminal-open #cmd-grid,
+    #view-center.inline-terminal-open #commands-toggle { display:none; }
+    #view-center #detail-tools > #overview-terminal { margin-inline-start:auto; }
+    #view-center > #keys, #terminal-host > #keys {
+        display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:4px; padding:4px 5px; 
+        scrollbar-width:thin; overscroll-behavior-inline:contain; touch-action:pan-x;
+    }
+    #view-center > #keys::-webkit-scrollbar, #terminal-host > #keys::-webkit-scrollbar { display:block; height:3px; }
+    #keys::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+    #view-center > #keys > button, #terminal-host > #keys > button {
+        flex:0 0 auto; min-width:44px; min-height:44px; padding:0 7px; white-space:nowrap;
+    }
+    @media (max-height: 490px) {
+        #view-center.inline-terminal-open #detail-tools > button { min-height:38px; }
+
+    }
+    #commands-divider {
+        display:flex; flex:0 0 30px; align-items:center; justify-content:center;
+        margin:0 16px; border-top:1px solid var(--border-soft); background:var(--bg);
+        cursor:ns-resize; touch-action:none; user-select:none;
+    }
+    #commands-divider[hidden], #view-center.inline-terminal-open #commands-divider { display:none; }
+    #commands-divider span { width:36px; height:4px; background:var(--muted); border-radius:2px; }
+    #commands-divider.dragging span, #commands-divider:focus-visible span { background:var(--accent); }
+    #commands-divider:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    #view-center:not(.inline-terminal-open) > #cmd-grid:not([hidden]) {
+        flex:0 0 var(--commands-panel-height,34vh); height:var(--commands-panel-height,34vh);
+        min-height:0; max-height:none; padding:4px 16px 8px; overflow-y:auto;
+    }
+    #view-center:not(.inline-terminal-open) #stats[data-commands-split="matrix"] {
+        display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content;
+        gap:5px 8px; align-content:start; overflow-y:auto; overscroll-behavior-y:contain;
+    }
+    #view-center:not(.inline-terminal-open) #stats[data-commands-split="strip"] {
+        display:flex; flex-wrap:nowrap; align-items:stretch; gap:8px; overflow-x:auto; overflow-y:hidden;
+        padding-block:1px 3px; overscroll-behavior-inline:contain; touch-action:pan-x;
+    }
+    #stats[data-commands-split="matrix"], #stats[data-commands-split="strip"] { scrollbar-width:thin; }
+    #stats[data-commands-split]::-webkit-scrollbar { display:block; width:4px; height:3px; }
+    #stats[data-commands-split]::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .stat-card {
+        display:flex; flex-direction:column; justify-content:flex-start; flex:0 0 auto; gap:3px;
+        grid-column:auto; min-width:0; min-height:0; padding:6px 7px; border:1px solid var(--border-soft);
+        border-radius:5px; background:var(--panel);
+    }
+    #view-center:not(.inline-terminal-open) #stats[data-commands-split="strip"] .stat-card {
+        flex:0 0 clamp(100px,29vw,138px); min-height:55px;
+    }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .stat-label {
+        font-size:11px; margin:0; text-align:start;
+    }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .stat-value {
+        text-align:start; font:650 15px/1.15 "Roboto Mono",Consolas,monospace; margin:0; overflow-wrap:anywhere;
+    }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .stat-value.small {
+        font-size:12px;
+    }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .stat-sub {
+        text-align:start; font:11px/1.15 system-ui,sans-serif; overflow-wrap:anywhere;
+    }
+    #view-center:not(.inline-terminal-open) #stats:is([data-commands-split="matrix"],[data-commands-split="strip"]) .bar {
+        display:none !important;
+    }
 </style>
 </head>
 <body>
@@ -1135,33 +1523,50 @@
                 <div id="server-sub">正在连接…</div>
             </div>
         </div>
-        <button type="button" class="theme-toggle mode-toggle-text" id="mode-toggle" title="全屏终端">终端</button>
-        <button type="button" class="theme-toggle" id="theme-toggle" title="切换亮色 / 暗色">☀️</button>
+        <details id="workspace-tools">
+            <summary aria-label="更多操作" title="更多操作">⋯</summary>
+            <div id="workspace-tool-list">
+                <button type="button" class="monitor-tool" id="monitor-layout" aria-haspopup="dialog">调整监控布局</button>
+                <button type="button" class="monitor-tool" id="refresh-stats">刷新监控</button>
+
+                <button type="button" id="open-files">文件管理</button>
+                <button type="button" id="term-font" aria-label="终端字体设置">终端字体</button>
+                <button type="button" id="theme-toggle" aria-label="切换亮暗主题">切换主题</button>
+            </div>
+        </details>
     </header>
+    <nav id="workspace-nav" aria-label="SSH 工作区">
+        <button type="button" id="overview-tab" aria-controls="view-center" aria-pressed="true">监控</button>
+        <button type="button" id="mode-toggle" aria-controls="view-term-focus" aria-pressed="false">终端</button>
+    </nav>
 
     <div id="views">
         <!-- 图形化命令中心 -->
         <section class="view" id="view-center">
-            <div id="stats"></div>
+            <div class="monitor-heading">
+                <span id="monitor-sample">等待采样</span>
+            </div>
+            <div id="stats" aria-label="服务器监控"></div>
+            <div id="mini-stats" aria-label="简要监控"></div>
 
             <div id="stat-edit-bar" class="stat-edit-bar hidden">
                 <span>长按卡片可编辑；拖动排序，点 ✕ 删除</span>
                 <button type="button" id="stat-edit-done">完成</button>
             </div>
 
-            <div id="quick-bar">
-                <button type="button" class="quick-btn" id="open-files">📂 文件管理</button>
-                <button type="button" class="quick-btn" id="add-stat">＋ 监控</button>
-                <button type="button" class="quick-btn secondary" id="refresh-stats">↻</button>
+            <div id="detail-tools">
+                <button type="button" id="commands-toggle" aria-controls="cmd-grid" aria-expanded="false">常用命令</button>
+                <button type="button" id="overview-terminal" aria-controls="output-wrap mini-stats" aria-expanded="false">展开小终端</button>
             </div>
-
-            <div id="cmd-grid"></div>
-
+            <div id="commands-divider" role="separator" tabindex="0" aria-label="调整监控与常用命令的大小"
+                 aria-orientation="horizontal" aria-controls="cmd-grid" aria-valuemin="0" aria-valuemax="100"
+                 aria-valuenow="43" hidden><span aria-hidden="true"></span></div>
+            <div id="cmd-grid" aria-label="常用命令" hidden></div>
             <div id="output-resize" title="拖动调整输出区高度"></div>
 
             <div id="output-wrap">
                 <div class="output-head">
-                    <span>终端</span>
+                    <span>终端输出</span>
                     <span class="output-tools">
                         <button type="button" id="toggle-output">展开</button>
                         <button type="button" id="clear-output">清空</button>
@@ -1170,22 +1575,24 @@
                 <div id="terminal"></div>
             </div>
 
-            <div id="keys">
+            <div id="keys" role="group" aria-label="终端快捷键，可左右滑动">
                 <button type="button" data-key="esc">Esc</button>
                 <button type="button" data-key="tab">Tab</button>
-                <button type="button" data-key="ctrl" id="ctrl-button">Ctrl</button>
-                <button type="button" data-key="up">上</button>
-                <button type="button" data-key="down">下</button>
-                <button type="button" data-key="left">左</button>
-                <button type="button" data-key="right">右</button>
+                <button type="button" data-key="ctrl" id="ctrl-button" aria-pressed="false">Ctrl</button>
                 <button type="button" data-key="ctrlc">Ctrl+C</button>
                 <button type="button" data-key="ctrld">Ctrl+D</button>
+                <button type="button" data-key="left" aria-label="方向键左">←</button>
+                <button type="button" data-key="up" aria-label="方向键上">↑</button>
+                <button type="button" data-key="down" aria-label="方向键下">↓</button>
+                <button type="button" data-key="right" aria-label="方向键右">→</button>
+                <button type="button" data-key="enter" aria-label="终端回车">↵</button>
             </div>
 
             <div id="input-bar">
-                <input id="command-input" type="text" placeholder="输入命令，回车发送到终端…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-                <button type="button" class="icon-btn" id="save-btn" title="保存为常用命令">★</button>
-                <button type="button" id="run-btn">执行</button>
+                <button type="button" id="key-visibility" aria-controls="keys" aria-expanded="false">按键</button>
+                <input id="command-input" type="text" placeholder="输入命令" aria-label="输入命令" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="icon-btn" id="save-btn" title="保存为常用命令">收藏</button>
+                <button type="button" id="run-btn">发送</button>
             </div>
         </section>
 
@@ -1217,10 +1624,6 @@
 
         <!-- 全屏终端（与图形化界面共用一个终端，切换状态会记住） -->
         <section class="view subview hidden" id="view-term-focus">
-            <div class="sub-head">
-                <button type="button" class="sub-back" id="focus-back">‹</button>
-                <div class="sub-title">终端</div>
-            </div>
             <div class="sub-body" id="terminal-host"></div>
         </section>
     </div>
@@ -1240,6 +1643,20 @@
 <script>
 (function () {
     'use strict';
+
+    // Per-server layout; pre-upgrade settings are a read-only default for existing profiles.
+    var workspaceScope = '';
+    try {
+        var nativeScope = window.Android && Android.getWorkspaceLayoutScope ? Android.getWorkspaceLayoutScope() : '';
+        if (/^\d{1,19}$/.test(nativeScope)) workspaceScope = ':' + nativeScope;
+    } catch (ignored) {}
+    function layoutValue(key) {
+        var value = localStorage.getItem(key + workspaceScope);
+        return value === null && workspaceScope ? localStorage.getItem(key) : value;
+    }
+    function saveLayoutValue(key, value) {
+        localStorage.setItem(key + workspaceScope, value);
+    }
 
     // 主题：应用内偏好优先，其次跟随系统
     document.body.classList.toggle('light', resolveThemeMode() === 'light');
@@ -1265,8 +1682,9 @@
     var saveBtn = document.getElementById('save-btn');
     var clearBtn = document.getElementById('clear-output');
     var statsEl = document.getElementById('stats');
+    var miniStatsEl = document.getElementById('mini-stats');
     var statEditBarEl = document.getElementById('stat-edit-bar');
-    var addStatBtn = document.getElementById('add-stat');
+
     var refreshStatsBtn = document.getElementById('refresh-stats');
     var openFilesBtn = document.getElementById('open-files');
     var sheetMask = document.getElementById('sheet-mask');
@@ -1305,11 +1723,29 @@
     }
 
     // ---------------- 终端 ----------------
+    var fontSize = 14;
+    var fontStyle = 'system';
+    var fontFamilies = {
+        system: 'monospace',
+        courier: "'Courier New', Courier, monospace",
+        bold: 'monospace'
+    };
+    try {
+        var savedSize = Number(localStorage.getItem('ssh-term-font-size'));
+        if (Number.isInteger(savedSize) && savedSize >= 8 && savedSize <= 28) {
+            fontSize = savedSize;
+        }
+        var savedStyle = localStorage.getItem('ssh-term-font-style');
+        if (Object.prototype.hasOwnProperty.call(fontFamilies, savedStyle)) {
+            fontStyle = savedStyle;
+        }
+    } catch (e) {}
     var term = new Terminal({
         cursorBlink: true,
         scrollback: 2000,
-        fontFamily: "Menlo, Consolas, 'Cascadia Mono', 'Courier New', monospace",
-        fontSize: 14,
+        fontFamily: fontFamilies[fontStyle],
+        fontWeight: fontStyle === 'bold' ? 'bold' : 'normal',
+        fontSize: fontSize,
         lineHeight: 1.1,
         convertEol: false,
         theme: {
@@ -1331,6 +1767,7 @@
         ctrlPending = pending;
         if (ctrlButton) {
             ctrlButton.classList.toggle('active', pending);
+            ctrlButton.setAttribute('aria-pressed', String(pending));
         }
     }
 
@@ -1397,6 +1834,7 @@
     };
 
     function doFit() {
+        if (!terminalEl.clientWidth || !terminalEl.clientHeight) { return; }
         try {
             fitAddon.fit();
         } catch (e) {
@@ -1413,17 +1851,60 @@
 
     window.termFit = doFit;
 
-    // ---------------- 图形化 / 全屏终端切换（选择会保存） ----------------
-    var TERM_MODE_KEY = 'ssh-term-mode';
-    var termFullMode = false;
-
-    function updateModeButton() {
-        modeToggleBtn.textContent = termFullMode ? '图形化' : '终端';
-        modeToggleBtn.title = termFullMode ? '返回图形化界面' : '打开全屏终端';
+    if (window.ResizeObserver) {
+        new ResizeObserver(doFit).observe(terminalEl);
     }
 
-    function setTermMode(full, persist) {
+    document.getElementById('term-font').addEventListener('click', function () {
+        showSheet('<div class="sheet-title">终端字体</div>'
+            + '<label for="term-font-style">字体</label>'
+            + '<select class="sheet-input" id="term-font-style"><option value="system">系统等宽</option>'
+            + '<option value="bold">系统等宽（粗体）</option><option value="courier">Courier（如已安装）</option></select>'
+            + '<label for="term-font-size">字号 <output id="font-value"></output> px</label>'
+            + '<input class="sheet-input" type="range" min="8" max="28" step="1" id="term-font-size">'
+            + '<button type="button" class="sheet-btn primary" id="font-done">完成</button>');
+        var size = document.getElementById('term-font-size');
+        var style = document.getElementById('term-font-style');
+        var value = document.getElementById('font-value');
+        size.value = fontSize;
+        value.textContent = fontSize;
+        style.value = fontStyle;
+        function applyFont() {
+            fontSize = Number(size.value);
+            fontStyle = style.value;
+            value.textContent = fontSize;
+            term.options.fontSize = fontSize;
+            term.options.fontFamily = fontFamilies[fontStyle];
+            term.options.fontWeight = fontStyle === 'bold' ? 'bold' : 'normal';
+            requestAnimationFrame(doFit);
+            try {
+                localStorage.setItem('ssh-term-font-size', String(fontSize));
+                localStorage.setItem('ssh-term-font-style', fontStyle);
+            } catch (e) {}
+        }
+        size.addEventListener('input', applyFont);
+        style.addEventListener('change', applyFont);
+        document.getElementById('font-done').addEventListener('click', hideSheet);
+    });
+
+    // ---------------- 图形化 / 全屏终端切换（选择会保存） ----------------
+    var termFullMode = false;
+    var activeTabMotion = null;
+
+    function updateModeButton() {
+        modeToggleBtn.setAttribute('aria-pressed', String(termFullMode));
+        document.getElementById('overview-tab').setAttribute('aria-pressed', String(!termFullMode));
+        centerView.setAttribute('aria-hidden', String(termFullMode));
+        termFocusView.setAttribute('aria-hidden', String(!termFullMode));
+    }
+
+    function setTermMode(full, quietly) {
+        var hadInlineTransition = !!activeInlineTransition;
+        stopInlineTransition();
+        if (hadInlineTransition) applyOverviewTerminal(inlineOpenWanted);
         termFullMode = !!full;
+        setCtrl(false);
+        syncTerminalKeys();
         if (termFullMode) {
             // 进入全屏终端时收起其他二级界面，避免叠加和返回键层级混乱
             if (detailView) { detailView.classList.add('hidden'); }
@@ -1450,25 +1931,140 @@
             termFocusView.classList.add('hidden');
         }
         updateModeButton();
+        if (!quietly && motionAllowed() && centerView.animate) {
+            var nextView = termFullMode ? terminalHost : centerView;
+            if (activeTabMotion) activeTabMotion.cancel();
+            activeTabMotion = nextView.animate(
+                [{opacity:.53,transform:'translateX(' + (termFullMode ? 22 : -22) + 'px)'},
+                 {opacity:1,transform:'translateX(0)'}], {duration:258,easing:'cubic-bezier(.2,.66,.22,1)'});
+        }
+        notifyBackLayer();
         setTimeout(doFit, 60);
         setTimeout(doFit, 300);
-        if (persist) {
-            try {
-                localStorage.setItem(TERM_MODE_KEY, termFullMode ? 'full' : 'graph');
-            } catch (e) {
-                // 存储失败时只在本次生效
-            }
-        }
     }
 
     modeToggleBtn.addEventListener('click', function () {
-        setTermMode(!termFullMode, true);
+        if (!termFullMode) setTermMode(true);
     });
 
-    document.getElementById('focus-back').addEventListener('click', function () {
-        setTermMode(false, true);
+    document.getElementById('overview-tab').addEventListener('click', function () {
+        if (detailView) detailView.classList.add('hidden');
+        if (filesView) filesView.classList.add('hidden');
+        if (termFullMode) setTermMode(false);
     });
 
+    var overviewTerminal = document.getElementById('overview-terminal');
+    var inlineOpenWanted = false;
+    var inlineMotionRevision = 0;
+    var activeInlineTransition = null;
+    function motionAllowed() {
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    function stopInlineTransition() {
+        inlineMotionRevision++;
+        if (activeInlineTransition) activeInlineTransition.skipTransition();
+        document.documentElement.classList.remove('inline-transition');
+        activeInlineTransition = null;
+    }
+    function setOverviewTerminal(open, animate) {
+        stopInlineTransition();
+        inlineOpenWanted = open;
+        var revision = inlineMotionRevision;
+        if (!animate || !motionAllowed()) {
+            applyOverviewTerminal(open);
+            return;
+        }
+        if (document.startViewTransition) {
+            document.documentElement.classList.add('inline-transition');
+            document.documentElement.dataset.inlineDirection = open ? 'open' : 'close';
+            var transition = document.startViewTransition(function () {
+                if (revision === inlineMotionRevision) applyOverviewTerminal(open);
+            });
+            activeInlineTransition = transition;
+            transition.ready.catch(function () {});
+            transition.finished.then(cleanup, cleanup);
+            function cleanup() {
+                if (activeInlineTransition === transition) {
+                    activeInlineTransition = null;
+                    document.documentElement.classList.remove('inline-transition');
+                }
+            }
+            return;
+        }
+        var from = overviewTerminal.getBoundingClientRect().top;
+        applyOverviewTerminal(open);
+        var delta = from - overviewTerminal.getBoundingClientRect().top;
+        if (!overviewTerminal.animate) return;
+        var easing = 'cubic-bezier(.2,.66,.22,1)';
+        var view = open ? miniStatsEl : statsEl;
+        overviewTerminal.animate([{transform:'translateY(' + delta + 'px)'},{transform:'translateY(0)'}],
+            {duration:310,easing:easing});
+        view.animate([{opacity:.25,transform:'translateY(' + (open ? 12 : -10) + 'px)'},
+            {opacity:1,transform:'translateY(0)'}],{duration:280,easing:easing});
+        if (open) {
+            outputWrap.animate([{clipPath:'inset(0 0 71% 0)',opacity:.3,transform:'translateY(-6px)'},
+                {clipPath:'inset(0)',opacity:1,transform:'translateY(0)'}],
+                {duration:305,delay:28,easing:easing,fill:'backwards'});
+            [keysBar,inputBarEl].forEach(function (row, index) {
+                row.animate([{opacity:0,transform:'translateY(11px)'},{opacity:1,transform:'translateY(0)'}],
+                    {duration:235,delay:75+index*22,easing:easing,fill:'backwards'});
+            });
+        }
+    }
+    function applyOverviewTerminal(open) {
+        centerView.classList.toggle('inline-terminal-open', open);
+        overviewTerminal.setAttribute('aria-expanded', String(open));
+        overviewTerminal.textContent = open ? '收起小终端' : '展开小终端';
+
+        centerView.scrollTop = 0;
+        miniStatsEl.scrollLeft = 0;
+        syncCommandsSplit();
+        saveWorkspacePanels();
+        if (!open) {
+            setCtrl(false);
+            if (centerView.contains(document.activeElement)) overviewTerminal.focus();
+        }
+        requestAnimationFrame(doFit);
+    }
+    overviewTerminal.addEventListener('click', function () {
+        setOverviewTerminal(!inlineOpenWanted, true);
+    });
+
+    var keyVisibility = document.getElementById('key-visibility');
+    var fullKeysVisible = false;
+    function syncTerminalKeys() {
+        keysBar.hidden = termFullMode && !fullKeysVisible;
+        keyVisibility.setAttribute('aria-expanded', String(!keysBar.hidden));
+    }
+    keyVisibility.addEventListener('click', function () {
+        if (!termFullMode) return;
+        fullKeysVisible = !fullKeysVisible;
+        if (!fullKeysVisible) setCtrl(false);
+        syncTerminalKeys();
+        requestAnimationFrame(doFit);
+    });
+    var workspaceTools = document.getElementById('workspace-tools');
+    var workspaceToolList = document.getElementById('workspace-tool-list');
+    var workspaceSummary = workspaceTools.querySelector('summary');
+    workspaceToolList.addEventListener('click', function(event) {
+        if (event.target.closest('button')) {
+            workspaceTools.open = false;
+            workspaceSummary.focus();
+        }
+    });
+    document.addEventListener('click', function(event) {
+        if (workspaceTools.open && !workspaceTools.contains(event.target)) workspaceTools.open = false;
+    });
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && workspaceTools.open) {
+            workspaceTools.open = false;
+            workspaceSummary.focus();
+        }
+    });
+    keysBar.addEventListener('mousedown', function(event) {
+        if (event.target.closest('button')) event.preventDefault();
+    });
+    syncTerminalKeys();
     updateModeButton();
 
     window.addEventListener('resize', function () {
@@ -1476,9 +2072,15 @@
     });
 
     if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', function () {
-            setTimeout(doFit, 60);
-        });
+        function fitVisibleViewport() {
+            var height = window.visualViewport.height;
+            if (height > 0) {
+                document.getElementById('app').style.height = height + 'px';
+            }
+            requestAnimationFrame(doFit);
+        }
+        window.visualViewport.addEventListener('resize', fitVisibleViewport);
+        fitVisibleViewport();
     }
 
     terminalEl.addEventListener('click', function () {
@@ -1493,20 +2095,24 @@
         var key = target.getAttribute('data-key');
         if (key === 'ctrl') {
             setCtrl(!ctrlPending);
+            if (ctrlPending) term.focus();
             return;
         }
-        if (key === 'esc') {
+        var cursor = term.modes && term.modes.applicationCursorKeysMode ? '\u001bO' : '\u001b[';
+        if (key === 'enter') {
+            sendKey('\r');
+        } else if (key === 'esc') {
             sendKey('\u001b');
         } else if (key === 'tab') {
             sendKey('\t');
         } else if (key === 'up') {
-            sendKey('\u001b[A');
+            sendKey(cursor + 'A');
         } else if (key === 'down') {
-            sendKey('\u001b[B');
+            sendKey(cursor + 'B');
         } else if (key === 'right') {
-            sendKey('\u001b[C');
+            sendKey(cursor + 'C');
         } else if (key === 'left') {
-            sendKey('\u001b[D');
+            sendKey(cursor + 'D');
         } else if (key === 'ctrlc') {
             sendKey('\u0003');
         } else if (key === 'ctrld') {
@@ -1595,7 +2201,7 @@
         layoutOutputHeight();
         if (persist) {
             try {
-                localStorage.setItem(OUTPUT_HEIGHT_KEY, String(Math.round(outputPrefHeight)));
+                saveLayoutValue(OUTPUT_HEIGHT_KEY, String(Math.round(outputPrefHeight)));
             } catch (e) {
                 // 存储失败时忽略
             }
@@ -1603,7 +2209,7 @@
     }
 
     try {
-        var savedHeight = parseInt(localStorage.getItem(OUTPUT_HEIGHT_KEY), 10);
+        var savedHeight = parseInt(layoutValue(OUTPUT_HEIGHT_KEY), 10);
         if (!isNaN(savedHeight)) {
             outputPrefHeight = savedHeight;
         }
@@ -1671,8 +2277,20 @@
         os: { icon: '🖥️', label: '系统' }
     };
     var STAT_TILES_KEY = 'ssh-stat-tiles';
-    var DEFAULT_STAT_TILES = ['mem', 'disk', 'load', 'net', 'os'];
+    var DEFAULT_STAT_TILES = ['cpu', 'mem', 'net'];
     var statTiles = loadStatTiles();
+    var layoutKey = 'ssh-monitor-layout-v1';
+    var layout = {density:'list', hidden:[]};
+    var lastMonitorOutput = '';
+    try {
+        var savedLayout = JSON.parse(layoutValue(layoutKey) || '{}');
+        if (savedLayout && ['regular','compact','list'].indexOf(savedLayout.density) >= 0) layout.density = savedLayout.density;
+        if (savedLayout && Array.isArray(savedLayout.hidden)) layout.hidden = savedLayout.hidden.filter(function(k){return typeof k==='string';});
+    } catch (ignored) {}
+    function visibleStats() {
+        var found = statTiles.filter(function(tile){return layout.hidden.indexOf(tileKey(tile)) < 0;});
+        return found.length ? found : statTiles.slice(0,1);
+    }
     var statEditMode = false;
     var statTimer = null;
     var statPressTimer = null;
@@ -1697,9 +2315,13 @@
 
     function loadStatTiles() {
         try {
-            var raw = localStorage.getItem(STAT_TILES_KEY);
+            var raw = layoutValue(STAT_TILES_KEY);
             var list = raw ? JSON.parse(raw) : null;
             if (Array.isArray(list) && list.length) {
+                var oldDefault = list.map(function (item) { return typeof item === 'string' ? item : (item && item.type); });
+                if (oldDefault.join(',') === 'mem,disk,load,net,os') {
+                    return DEFAULT_STAT_TILES.map(function (type) { return { type: type }; });
+                }
                 var migrated = [];
                 var seen = {};
                 list.forEach(function (item) {
@@ -1748,7 +2370,7 @@
 
     function saveStatTiles() {
         try {
-            localStorage.setItem(STAT_TILES_KEY, JSON.stringify(statTiles));
+            saveLayoutValue(STAT_TILES_KEY, JSON.stringify(statTiles));
         } catch (e) {
             // 存储失败时忽略
         }
@@ -1816,12 +2438,13 @@
     }
 
     function renderStatTiles() {
+        statsEl.dataset.density = layout.density;
         if (!statTiles.length) {
-            statsEl.innerHTML = '<div class="stat-tile-empty">还没有监控模块<br>点「＋ 监控」添加</div>';
+            statsEl.innerHTML = '<div class="stat-tile-empty">还没有监控模块<br>点「添加监控」添加</div>';
             return;
         }
         var html = '';
-        statTiles.forEach(function (tile) {
+        visibleStats().forEach(function (tile) {
             var type = tileType(tile);
             var meta = type === 'custom'
                 ? { icon: '📌', label: tile.label || '自定义' }
@@ -1832,18 +2455,27 @@
             html += '<div class="stat-card" data-key="' + escapeHtml(key) + '"'
                 + ' data-tile-type="' + escapeHtml(key) + '">'
                 + '<button type="button" class="stat-del">✕</button>'
-                + '<div class="stat-label">' + meta.icon + ' ' + escapeHtml(meta.label) + '</div>'
+                + '<div class="stat-label">' + escapeHtml(meta.label) + '</div>'
                 + '<div class="stat-value' + small + '">—</div>'
                 + '<div class="stat-sub">等待数据</div>'
                 + (hasBar ? '<div class="bar"><span></span></div>' : '')
                 + '</div>';
         });
         statsEl.innerHTML = html;
+        miniStatsEl.innerHTML = visibleStats().map(function(tile) {
+            var type = tileType(tile);
+            var label = type === 'custom' ? (tile.label || '自定义') : ((STAT_TYPES[type] || {}).label || type);
+            return '<div class="mini-stat" data-tile-type="' + escapeHtml(tileKey(tile)) + '">'
+                + '<span class="mini-stat-label">' + escapeHtml(label) + '</span>'
+                + '<span class="stat-value">—</span>'
+                + (type === 'net' ? '<span class="stat-sub"></span>' : '') + '</div>';
+        }).join('');
+        if (lastMonitorOutput) parseStatOutput(lastMonitorOutput);
     }
 
     function updateTile(key, value, sub, percent) {
         // 按类型更新所有卡片，即使历史数据里留下了重复的同类卡片也不会漏
-        var cards = statsEl.querySelectorAll('[data-tile-type="' + key + '"]');
+        var cards = centerView.querySelectorAll('#stats [data-tile-type="' + key + '"], #mini-stats [data-tile-type="' + key + '"]');
         for (var i = 0; i < cards.length; i++) {
             var card = cards[i];
             var valueEl = card.querySelector('.stat-value');
@@ -1939,7 +2571,7 @@
     }
 
     function refreshCustomStats() {
-        statTiles.forEach(function (tile) {
+        visibleStats().forEach(function (tile) {
             if (tileType(tile) !== 'custom' || !tile.cmd) {
                 return;
             }
@@ -1964,11 +2596,12 @@
                 return;
             }
             try {
-                if (!window.statRawLogged) {
-                    window.statRawLogged = true;
-                    console.log('STAT_RAW ' + JSON.stringify(out));
-                }
                 parseStatOutput(out);
+                if (/^(CPU[12]|MEM|NET[12])\s+\d/m.test(out)) {
+                    lastMonitorOutput = out;
+                    document.getElementById('monitor-sample').textContent =
+                        '上次刷新 ' + new Date().toLocaleTimeString('zh-CN',{hour12:false});
+                }
             } catch (e) {
                 // 输出格式异常时保持上次数据
             }
@@ -2043,7 +2676,7 @@
         statPressX = touch.clientX;
         statPressY = touch.clientY;
         clearTimeout(statPressTimer);
-        statPressTimer = setTimeout(enterStatEdit, 450);
+        statPressTimer = setTimeout(openMonitorLayout, 450);
     }, { passive: true });
 
     statsEl.addEventListener('touchmove', function (event) {
@@ -2122,7 +2755,63 @@
         refreshStats();
     });
 
-    addStatBtn.addEventListener('click', openStatPicker);
+
+    var layoutButton = document.getElementById('monitor-layout');
+    layoutButton.addEventListener('click', openMonitorLayout);
+
+    function openMonitorLayout() {
+        exitStatEdit();
+        var html = '<div class="layout-kit" role="dialog" aria-label="监控布局"><div class="layout-head"><div>'
+            + '<h2>监控布局</h2><p>修改即时生效，下次打开自动恢复。</p></div>'
+            + '<button type="button" data-layout-action="done">完成</button></div>'
+            + '<div class="layout-modes" role="group" aria-label="排列方式">';
+        [['regular','双列'],['compact','紧凑'],['list','单列']].forEach(function(item){
+            html += '<button type="button" data-layout-density="'+item[0]+'" aria-pressed="'+(layout.density===item[0])+'">'+item[1]+'</button>';
+        });
+        html += '</div><div class="layout-rows">';
+        statTiles.forEach(function(tile,index){
+            var key=tileKey(tile), type=tileType(tile);
+            var label=escapeHtml(type==='custom'?(tile.label||'自定义'):((STAT_TYPES[type]||{}).label||type));
+            function action(name, visible, disabled, aria) {
+                return '<button type="button" data-layout-action="'+name+'" data-layout-idx="'+index+'" aria-label="'+aria+' '+label+'"'
+                    +(disabled?' disabled':'')+'>'+visible+'</button>';
+            }
+            var hidden=layout.hidden.indexOf(key)>=0;
+            html += '<div class="layout-row"><span class="layout-label">'+label+'</span>'
+                +action('up','↑',index===0,'上移')+action('down','↓',index===statTiles.length-1,'下移')
+                +action('toggle',hidden?'显示':'隐藏',false,hidden?'显示':'隐藏')+'</div>';
+        });
+        showSheet(html+'</div><button type="button" class="layout-add" data-layout-action="add">添加指标</button></div>');
+    }
+
+    sheetContent.addEventListener('click', function(event){
+        var button=event.target.closest && event.target.closest('[data-layout-density],[data-layout-action]');
+        if (!button || button.disabled) return;
+        var density=button.getAttribute('data-layout-density'), action=button.getAttribute('data-layout-action');
+        if (density && ['regular','compact','list'].indexOf(density)>=0) layout.density=density;
+        else if (action==='done') {hideSheet();workspaceSummary.focus();return;}
+        else if (action==='add') {openStatPicker();return;}
+        else {
+            var i=Number(button.getAttribute('data-layout-idx'));
+            if (!Number.isInteger(i)||i<0||i>=statTiles.length) return;
+            var key=tileKey(statTiles[i]), hidden=layout.hidden.indexOf(key);
+            if (action==='toggle') {
+                if (hidden>=0) layout.hidden.splice(hidden,1);
+                else {
+                    if (visibleStats().length<=1) {showToast('至少保留一项监控');return;}
+                    layout.hidden.push(key);
+                }
+            } else if (action==='up'||action==='down') {
+                var next=i+(action==='up'?-1:1);
+                if (next<0||next>=statTiles.length) return;
+                statTiles.splice(next,0,statTiles.splice(i,1)[0]);
+            } else return;
+        }
+        try {saveLayoutValue(layoutKey,JSON.stringify(layout));} catch (ignored) {}
+        saveStatTiles();
+        renderStatTiles();
+        openMonitorLayout();
+    });
 
     sheetContent.addEventListener('click', function (event) {
         var btn = event.target.closest ? event.target.closest('[data-add-stat]') : null;
@@ -3035,16 +3724,17 @@
 
     /** 手机返回键：优先关闭二级界面，返回 true 表示已处理。 */
     window.handleAndroidBack = function () {
+        if (workspaceTools.open) {
+            workspaceTools.open = false;
+            workspaceSummary.focus();
+            return true;
+        }
         if (sheetMask.classList.contains('open')) {
             hideSheet();
             return true;
         }
         if (!detailView.classList.contains('hidden')) {
             detailBackBtn.click();
-            return true;
-        }
-        if (termFullMode) {
-            setTermMode(false, true);
             return true;
         }
         if (!filesView.classList.contains('hidden')) {
@@ -3059,7 +3749,13 @@
             exitStatEdit();
             return true;
         }
+
+
+        saveWorkspacePanels();
         return false;
+    };
+    window.workspaceTab = function () {
+        return termFullMode ? 'terminal' : 'monitor';
     };
 
     // ---------------- 命令数据 ----------------
@@ -3181,6 +3877,137 @@
         gridEl.innerHTML = html;
     }
 
+    var commandsToggle = document.getElementById('commands-toggle');
+    var commandsDivider = document.getElementById('commands-divider');
+    var monitorHeading = centerView.querySelector('.monitor-heading');
+    var detailTools = document.getElementById('detail-tools');
+    var splitKey = 'ssh-commands-height-ratio-v1';
+    var commandsRatio = 0.43;
+    var splitDrag = null;
+    try {
+        var storedRatio = Number(layoutValue(splitKey));
+        if (storedRatio > 0 && storedRatio < 1) commandsRatio = storedRatio;
+    } catch (ignored) {}
+
+    function splitBounds() {
+        // Measure actual space after Android system bars and the current viewport size.
+        var space = Math.max(1, centerView.clientHeight -
+            monitorHeading.offsetHeight - detailTools.offsetHeight - commandsDivider.offsetHeight - 18);
+        var min = Math.min(96, Math.round(space * 0.33));
+        // The smallest monitor is one readable, horizontally scrollable row.
+        var reserve = Math.min(84, Math.round(space * 0.40));
+        return {space:space, min:min, max:Math.max(min,space-reserve)};
+    }
+    function clampSplit(height, bounds) {
+        return Math.round(Math.max(bounds.min, Math.min(bounds.max, height)));
+    }
+    function syncCommandsSplit() {
+        if (!commandsDivider) return;
+        var visible = !gridEl.hidden && !centerView.classList.contains('inline-terminal-open');
+        commandsDivider.hidden = !visible;
+        if (!visible) {
+            statsEl.removeAttribute('data-commands-split');
+            statsEl.removeAttribute('tabindex');
+            statsEl.setAttribute('aria-label', '服务器监控');
+            statsEl.scrollLeft = 0;
+            return;
+        }
+        var b = splitBounds();
+        var height = clampSplit(commandsRatio * b.space, b);
+        gridEl.style.setProperty('--commands-panel-height', height + 'px');
+        var monitorHeight = statsEl.clientHeight;
+        var tier = monitorHeight <= 134 ? 'strip' : monitorHeight <= 300 ? 'matrix' : 'roomy';
+        if (statsEl.dataset.commandsSplit !== tier) {
+            var animateTiles = splitDrag && motionAllowed() && statsEl.animate;
+            var tiles = animateTiles ? Array.prototype.slice.call(statsEl.querySelectorAll('.stat-card')) : [];
+            var before = tiles.map(function(card) { return card.getBoundingClientRect(); });
+            tiles.forEach(function(card) {
+                if (card.splitMotion) card.splitMotion.cancel();
+            });
+            statsEl.dataset.commandsSplit = tier;
+            if (splitDrag) {
+                try { if (window.Android && Android.layoutHaptic) Android.layoutHaptic(); } catch (ignored) {}
+            }
+            statsEl.scrollTop = 0;
+            statsEl.scrollLeft = 0;
+            if (tiles.length) {
+                var viewport = statsEl.getBoundingClientRect();
+                tiles.map(function(card) { return card.getBoundingClientRect(); }).forEach(function(now, i) {
+                    if (now.right < viewport.left || now.left >= viewport.right || now.top >= viewport.bottom) return;
+                    var dx = Math.max(-128,Math.min(128,before[i].left - now.left));
+                    var dy = Math.max(-96,Math.min(96,before[i].top - now.top));
+                    if (Math.abs(dx)+Math.abs(dy)<2) return;
+                    tiles[i].splitMotion = tiles[i].animate(
+                        [{transform:'translate(' + dx + 'px,' + dy + 'px)',opacity:.8},
+                         {transform:'translate(0,0)',opacity:1}],
+                        {duration:225,easing:'cubic-bezier(.2,.66,.22,1)'});
+                });
+            }
+        }
+        if (tier === 'strip') {
+            statsEl.setAttribute('tabindex','0');
+            statsEl.setAttribute('aria-label','服务器监控，可左右滑动');
+        } else {
+            statsEl.removeAttribute('tabindex');
+            statsEl.setAttribute('aria-label','服务器监控');
+        }
+        var percent = Math.round(100 * height / b.space);
+        commandsDivider.setAttribute('aria-valuemin', String(Math.round(100 * b.min / b.space)));
+        commandsDivider.setAttribute('aria-valuemax', String(Math.round(100 * b.max / b.space)));
+        commandsDivider.setAttribute('aria-valuenow', String(percent));
+        commandsDivider.setAttribute('aria-valuetext', '常用命令占 ' + percent + '%');
+    }
+    function saveCommandsSplit() {
+        try { saveLayoutValue(splitKey, String(commandsRatio)); } catch (ignored) {}
+    }
+    function moveCommandsSplit(height) {
+        var b = splitBounds();
+        commandsRatio = clampSplit(height,b) / b.space;
+        syncCommandsSplit();
+    }
+    commandsDivider.addEventListener('pointerdown', function(event) {
+        if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        event.preventDefault();
+        commandsDivider.setPointerCapture(event.pointerId);
+        splitDrag = {pointer:event.pointerId, y:event.clientY, height:gridEl.offsetHeight};
+        commandsDivider.classList.add('dragging');
+    });
+    commandsDivider.addEventListener('pointermove', function(event) {
+        if (splitDrag && splitDrag.pointer === event.pointerId) {
+            moveCommandsSplit(splitDrag.height + splitDrag.y - event.clientY);
+        }
+    });
+    function endSplitDrag(event) {
+        if (!splitDrag || splitDrag.pointer !== event.pointerId) return;
+        splitDrag = null;
+        commandsDivider.classList.remove('dragging');
+        saveCommandsSplit();
+    }
+    commandsDivider.addEventListener('pointerup', endSplitDrag);
+    commandsDivider.addEventListener('pointercancel', endSplitDrag);
+    commandsDivider.addEventListener('lostpointercapture', endSplitDrag);
+    commandsDivider.addEventListener('keydown', function(event) {
+        var b = splitBounds();
+        var height = gridEl.offsetHeight;
+        if (event.key === 'ArrowUp') height += 24;
+        else if (event.key === 'ArrowDown') height -= 24;
+        else if (event.key === 'Home') height = b.min;
+        else if (event.key === 'End') height = b.max;
+        else return;
+        event.preventDefault();
+        moveCommandsSplit(height);
+        saveCommandsSplit();
+    });
+    if (window.ResizeObserver) new ResizeObserver(syncCommandsSplit).observe(centerView);
+    window.addEventListener('resize', syncCommandsSplit);
+    commandsToggle.addEventListener('click', function () {
+        if (inlineOpenWanted || termFullMode) return;
+        gridEl.hidden = !gridEl.hidden;
+        commandsToggle.setAttribute('aria-expanded', String(!gridEl.hidden));
+        saveWorkspacePanels();
+        syncCommandsSplit();
+        requestAnimationFrame(doFit);
+    });
     gridEl.addEventListener('click', function (event) {
         var target = event.target;
         if (!target) {
@@ -3213,7 +4040,7 @@
     });
 
     inputEl.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
             event.preventDefault();
             runInShell(inputEl.value);
             inputEl.value = '';
@@ -3296,7 +4123,7 @@
     }
 
     function updateThemeButton() {
-        themeToggleBtn.textContent = document.body.classList.contains('light') ? '🌙' : '☀️';
+        themeToggleBtn.textContent = document.body.classList.contains('light') ? '切换为深色' : '切换为浅色';
     }
 
     updateThemeButton();
@@ -3318,15 +4145,52 @@
         setTimeout(doFit, 80);
     });
 
+    var reportedBackLayer = null;
+    function notifyBackLayer() {
+        var layered = workspaceTools.open || sheetMask.classList.contains('open') || statEditMode
+            || !detailView.classList.contains('hidden') || !filesView.classList.contains('hidden');
+        var tab = termFullMode ? 'terminal' : 'monitor';
+        var next = String(layered) + ':' + tab;
+        if (next === reportedBackLayer) return;
+        reportedBackLayer = next;
+        try {
+            if (window.Android && Android.reportWorkspaceBackState)
+                Android.reportWorkspaceBackState(layered, tab);
+        } catch (ignored) {}
+    }
+    function saveWorkspacePanels() {
+        try {
+            // Save panel choices as they change so the system can own the final Back gesture.
+            saveLayoutValue('ssh-workspace-panels-v1', JSON.stringify({
+                commandsOpen: !gridEl.hidden,
+                inlineOpen: inlineOpenWanted
+            }));
+        } catch (ignored) {}
+    }
+    function restoreWorkspacePanels() {
+        var previous = null;
+        try { previous = JSON.parse(localStorage.getItem('ssh-workspace-panels-v1' + workspaceScope) || 'null'); } catch (ignored) {}
+        if (!previous || typeof previous !== 'object') return;
+        gridEl.hidden = previous.commandsOpen !== true;
+        commandsToggle.setAttribute('aria-expanded', String(!gridEl.hidden));
+        setOverviewTerminal(previous.inlineOpen === true, false);
+    }
+
     // ---------------- 启动 ----------------
     renderGrid();
-    var savedTermMode = null;
+    restoreWorkspacePanels();
+    var previousTab = 'monitor';
     try {
-        savedTermMode = localStorage.getItem(TERM_MODE_KEY);
-    } catch (e) {
-        // 读取失败时使用图形化界面
+        if (window.Android && Android.getLastWorkspaceTab) previousTab = Android.getLastWorkspaceTab();
+    } catch (ignored) {}
+    setTermMode(previousTab === 'terminal', true);
+    if (window.MutationObserver) {
+        var backLayerObserver = new MutationObserver(notifyBackLayer);
+        [sheetMask, detailView, filesView, statsEl].forEach(function(el) {
+            backLayerObserver.observe(el, {attributes:true, attributeFilter:['class']});
+        });
+        backLayerObserver.observe(workspaceTools, {attributes:true, attributeFilter:['open']});
     }
-    setTermMode(savedTermMode === 'full', false);
 })();
 </script>
 </body>

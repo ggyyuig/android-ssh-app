@@ -6,7 +6,7 @@
 
 - 脚本路径：`android-ssh-app/build.sh`
 - 产物路径：`android-ssh-app/out/sshclient.apk`
-- 目标平台：minSdk 26、targetSdk 34、versionCode 1、versionName 1.0.0
+- 目标平台：minSdk 26、targetSdk 34、versionCode 3、versionName V1.1.0
 - 文件编码：UTF-8（无 BOM），LF 换行
 
 ## 1. 前置条件
@@ -99,7 +99,7 @@ aapt2 compile --dir app/res -o build/res.zip
 aapt2 link -o build/base.apk -I sdk/platforms/android-34/android.jar \
   --manifest app/AndroidManifest.xml --auto-add-overlay build/res.zip \
   -A app/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0.0
+  --version-code 3 --version-name V1.1.0
 ```
 
 说明：`build/res.zip` 作为位置参数传入（aapt2 link 的标准资源输入方式）；aapt2 的 `-R`

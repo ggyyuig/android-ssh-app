@@ -5,9 +5,9 @@
     <string name="main_subtitle">点击连接，长按管理</string>
     <string name="theme_light">☀️ 亮色</string>
     <string name="theme_dark">🌙 暗色</string>
-    <string name="server_count_placeholder">0</string>
+    <string name="server_count_placeholder">0 台</string>
 
-    <string name="add_server">＋ 添加服务器</string>
+    <string name="add_server">添加服务器</string>
     <string name="empty_servers">🖥️\n\n还没有服务器\n点击下方按钮，添加你的第一台服务器</string>
     <string name="empty_servers_icon">🖥️</string>
     <string name="empty_servers_title">还没有服务器</string>
@@ -70,4 +70,5 @@
         <item>@string/auth_key</item>
         <item>@string/auth_password</item>
     </string-array>
+    <string name="server_count_format">%1$d 台</string>
 </resources>

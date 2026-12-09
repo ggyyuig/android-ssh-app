@@ -13,6 +13,8 @@ import android.text.style.AbsoluteSizeSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -31,16 +33,6 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
 
-    /** 头像底色候选，按服务器名称散列取色 */
-    private static final int[] AVATAR_COLORS = new int[]{
-            R.color.avatar_blue,
-            R.color.avatar_purple,
-            R.color.avatar_green,
-            R.color.avatar_amber,
-            R.color.avatar_red,
-            R.color.avatar_cyan
-    };
-
     private ServerStore store;
     private ListView listView;
     private TextView emptyView;
@@ -49,6 +41,76 @@ public class MainActivity extends Activity {
     private ServerAdapter adapter;
     private List<ServerProfile> servers = new ArrayList<ServerProfile>();
     private String appliedThemeMode;
+    private final android.os.Handler homeHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final java.util.HashSet<String> attempted = new java.util.HashSet<>();
+    private final java.util.HashMap<String,SshManager> sampling = new java.util.HashMap<>();
+    private final java.util.HashMap<String,SshManager> sampledSource = new java.util.HashMap<>();
+    private final java.util.HashMap<String,SshManager> readingSource = new java.util.HashMap<>();
+    private final java.util.HashMap<String,Long> sampledAt = new java.util.HashMap<>();
+    private final java.util.HashMap<String,HomeMetrics> latest = new java.util.HashMap<>();
+    private boolean homeVisible;
+    private android.content.SharedPreferences homeCache;
+    private TextView refreshIndicator;
+    private HomePullGesture refreshGesture;
+    private boolean manuallyRefreshing;
+    private final java.util.HashSet<String> manualPending = new java.util.HashSet<>();
+    private final Runnable refreshTimeout = new Runnable() {
+        @Override public void run() { finishHomeRefresh(); }
+    };
+    private final Runnable homeConnectionChanged = new Runnable() {
+        @Override public void run() {
+            if (!homeVisible || isFinishing()) return;
+            homeHandler.removeCallbacks(homeTick);
+            homeHandler.post(homeTick);
+        }
+    };
+    private final Runnable homeTick = new Runnable() {
+        @Override public void run() {
+            if (!homeVisible || isFinishing()) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            for (ServerProfile profile : servers) {
+                final String key = TerminalService.keyFor(profile);
+                if (TerminalService.isPaused(key)) continue;
+                TerminalService.LiveSession live = TerminalService.find(key);
+                if (live == null && !attempted.contains(key) && new ServerTrust(MainActivity.this, profile, null).known()) {
+                    attempted.add(key);
+                    try { live = TerminalService.openForHome(MainActivity.this, key, profile); }
+                    catch (IllegalStateException | SecurityException unavailable) { /* Visible on this card; don't retry-loop. */ }
+                }
+                Long last = sampledAt.get(key);
+                final SshManager transport = live == null ? null : live.activeManager();
+                boolean firstForTransport = sampledSource.get(key) != transport;
+                if (transport != null && sampling.get(key) != transport &&
+                        (firstForTransport || last == null || now - last >= 8000)) {
+                    sampling.put(key, transport);
+                    sampledSource.put(key, transport);
+                    sampledAt.put(key, now);
+                    final TerminalService.LiveSession measured = live;
+                    transport.execMonitor(HomeMetrics.COMMAND, new SshManager.ExecListener() {
+                      @Override public void onResult(String output) {
+                        final HomeMetrics reading = HomeMetrics.fromOutput(output, System.currentTimeMillis());
+                        homeHandler.post(new Runnable() { @Override public void run() {
+                            if (sampling.get(key) == transport) sampling.remove(key);
+                            if (TerminalService.find(key) == measured && measured.activeManager() == transport) {
+                                if (reading != null) {
+                                    latest.put(key, reading);
+                                    readingSource.put(key, transport);
+                                    homeCache.edit().putString(key, reading.encode()).apply();
+                                }
+                                if (manuallyRefreshing && manualPending.remove(key) && manualPending.isEmpty()) {
+                                    finishHomeRefresh();
+                                }
+                            }
+                            if (homeVisible && !isFinishing()) adapter.notifyDataSetChanged();
+                        }});
+                      }
+                    });
+                }
+            }
+            adapter.notifyDataSetChanged();
+            homeHandler.postDelayed(this, 2500);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,7 +120,26 @@ public class MainActivity extends Activity {
         appliedThemeMode = ThemeHelper.getMode(this);
         applySystemBars();
         store = new ServerStore(this);
+        homeCache = getSharedPreferences("home_metrics", MODE_PRIVATE);
         listView = (ListView) findViewById(R.id.server_list);
+        refreshIndicator = (TextView) findViewById(R.id.home_refresh_indicator);
+        refreshGesture = new HomePullGesture(ViewConfiguration.get(this).getScaledTouchSlop(),
+                getResources().getDisplayMetrics().density * 76f);
+        listView.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host,
+                    android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                        R.id.home_refresh_indicator, "刷新所有服务器监控"));
+            }
+            @Override public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == R.id.home_refresh_indicator) {
+                    requestHomeRefresh();
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
         emptyView = (TextView) findViewById(R.id.empty_view);
         countView = (TextView) findViewById(R.id.server_count);
         themeButton = (TextView) findViewById(R.id.theme_button);
@@ -100,7 +181,9 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(MainActivity.this, TerminalActivity.class);
                 intent.putExtra(TerminalActivity.EXTRA_SERVER_ID, profile.id);
                 startActivity(intent);
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                if (android.os.Build.VERSION.SDK_INT < 33) {
+                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                }
             }
         });
 
@@ -126,6 +209,106 @@ public class MainActivity extends Activity {
         }
         updateThemeButton();
         refresh();
+        homeVisible = true;
+        attempted.clear();
+        sampledAt.clear();
+        TerminalService.addObserver(homeConnectionChanged);
+        homeConnectionChanged.run();
+    }
+
+    @Override protected void onPause() {
+        homeVisible = false;
+        if (refreshGesture != null) refreshGesture.reset();
+        finishHomeRefresh();
+        TerminalService.removeObserver(homeConnectionChanged);
+        homeHandler.removeCallbacks(homeTick);
+        super.onPause();
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (refreshGesture == null || !homeVisible) return super.dispatchTouchEvent(event);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                android.graphics.Rect area = new android.graphics.Rect();
+                boolean startsAtListTop = !manuallyRefreshing && !servers.isEmpty() &&
+                        listView.getGlobalVisibleRect(area) &&
+                        area.contains((int) event.getRawX(), (int) event.getRawY()) &&
+                        !listView.canScrollVertically(-1);
+                refreshGesture.begin(startsAtListTop, event.getRawX(), event.getRawY());
+                break;
+            case MotionEvent.ACTION_MOVE:
+                boolean alreadyCaptured = refreshGesture.captured();
+                if (refreshGesture.move(event.getRawX(), event.getRawY())) {
+                    if (!alreadyCaptured) {
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(cancel);
+                        cancel.recycle();
+                    }
+                    showRefreshIndicator(refreshGesture.armed() ? "松开刷新监控" : "下拉刷新监控");
+                    return true;
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+                boolean consume = refreshGesture.captured();
+                boolean refreshNow = refreshGesture.release();
+                if (refreshNow) requestHomeRefresh();
+                else if (consume && !manuallyRefreshing) refreshIndicator.setVisibility(View.GONE);
+                if (consume) return true;
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_CANCEL:
+                boolean captured = refreshGesture.captured();
+                refreshGesture.reset();
+                if (captured && !manuallyRefreshing) refreshIndicator.setVisibility(View.GONE);
+                if (captured) return true;
+                break;
+            default:
+                break;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void showRefreshIndicator(String text) {
+        if (refreshIndicator == null) return;
+        if (!text.contentEquals(refreshIndicator.getText())) refreshIndicator.setText(text);
+        if (refreshIndicator.getVisibility() != View.VISIBLE) refreshIndicator.setVisibility(View.VISIBLE);
+    }
+
+    private void requestHomeRefresh() {
+        if (manuallyRefreshing || !homeVisible) return;
+        manualPending.clear();
+        for (ServerProfile profile : servers) {
+            String key = TerminalService.keyFor(profile);
+            if (TerminalService.isPaused(key)) continue;
+            if (TerminalService.find(key) != null || new ServerTrust(this, profile, null).known()) {
+                manualPending.add(key);
+            }
+        }
+        if (manualPending.isEmpty()) {
+            showRefreshIndicator("没有可刷新的服务器");
+            homeHandler.removeCallbacks(refreshTimeout);
+            homeHandler.postDelayed(refreshTimeout, 1300);
+            return;
+        }
+        manuallyRefreshing = true;
+        // All eligible servers are scheduled in the next tick. If a sample is already running
+        // for a connection, reuse it as this refresh's result rather than sending a duplicate.
+        for (String key : manualPending) {
+            attempted.remove(key);
+            sampledAt.remove(key);
+        }
+        showRefreshIndicator("正在刷新服务器监控…");
+        homeHandler.removeCallbacks(refreshTimeout);
+        homeHandler.postDelayed(refreshTimeout, 14000);
+        homeConnectionChanged.run();
+    }
+
+    private void finishHomeRefresh() {
+        homeHandler.removeCallbacks(refreshTimeout);
+        manuallyRefreshing = false;
+        manualPending.clear();
+        if (refreshIndicator != null) refreshIndicator.setVisibility(View.GONE);
     }
 
     private void updateThemeButton() {
@@ -161,7 +344,7 @@ public class MainActivity extends Activity {
     private void refresh() {
         servers = store.list();
         adapter.notifyDataSetChanged();
-        countView.setText(String.valueOf(servers.size()));
+        countView.setText(getString(R.string.server_count_format, servers.size()));
         boolean empty = servers.isEmpty();
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         listView.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -172,12 +355,6 @@ public class MainActivity extends Activity {
         SpannableStringBuilder builder = new SpannableStringBuilder();
 
         int start = builder.length();
-        builder.append(getString(R.string.empty_servers_icon));
-        builder.setSpan(new AbsoluteSizeSpan(64, true), start, builder.length(),
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        builder.append("\n\n");
-
-        start = builder.length();
         builder.append(getString(R.string.empty_servers_title));
         builder.setSpan(new AbsoluteSizeSpan(16, true), start, builder.length(),
                 Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -202,7 +379,8 @@ public class MainActivity extends Activity {
     private void showItemActions(final ServerProfile profile) {
         String[] actions = new String[]{
                 getString(R.string.edit),
-                getString(R.string.delete)
+                getString(R.string.delete),
+                "暂停此服务器的自动连接"
         };
         new AlertDialog.Builder(this)
                 .setTitle(profile.name)
@@ -214,8 +392,11 @@ public class MainActivity extends Activity {
                             intent.putExtra(EditServerActivity.EXTRA_SERVER_ID, profile.id);
                             startActivity(intent);
                             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                        } else {
+                        } else if (which == 1) {
                             confirmDelete(profile);
+                        } else {
+                            TerminalService.pause(TerminalService.keyFor(profile));
+                            adapter.notifyDataSetChanged();
                         }
                     }
                 })
@@ -229,6 +410,14 @@ public class MainActivity extends Activity {
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
+                        String key = TerminalService.keyFor(profile);
+                        TerminalService.pause(key);
+                        latest.remove(key);
+                        readingSource.remove(key);
+                        sampledSource.remove(key);
+                        sampling.remove(key);
+                        sampledAt.remove(key);
+                        homeCache.edit().remove(key).apply();
                         store.delete(profile.id);
                         refresh();
                     }
@@ -270,24 +459,49 @@ public class MainActivity extends Activity {
             nameView.setText(name);
             summaryView.setText(profile.summary());
             bindAvatar(avatarView, name);
-            authView.setText("key".equals(profile.authType)
-                    ? R.string.auth_key_badge
-                    : R.string.auth_password_badge);
+            String key = TerminalService.keyFor(profile);
+            TerminalService.LiveSession live = TerminalService.find(key);
+            HomeMetrics reading = latest.get(key);
+            if (reading == null) {
+                reading = HomeMetrics.decode(homeCache.getString(key, null));
+                if (reading != null) latest.put(key, reading);
+            }
+            boolean online = live != null && live.isConnected();
+            boolean fresh = reading != null && online && readingSource.get(key) == live.activeManager()
+                    && readingSource.get(key) != null && reading.fresh(System.currentTimeMillis());
+            String state;
+            if (TerminalService.isPaused(key)) state = "已暂停";
+            else if (fresh) state = "实时";
+            else if (online) state = reading == null ? "等待指标" : "上次数据";
+            else if (live != null) state = live.isRecovering() ? "重连中" : "连接中";
+            else if (!new ServerTrust(MainActivity.this, profile, null).known()) state = "待确认指纹";
+            else state = attempted.contains(key) ? "连接未就绪" : "未连接";
+            if (!fresh && reading != null && !"上次数据".equals(state)) state += " · 缓存";
+            authView.setText(state);
+            authView.setTextColor(getColor(fresh ? R.color.accent : R.color.text_secondary));
+            ((TextView)view.findViewById(R.id.home_cpu)).setText("CPU  " + HomeMetrics.percent(reading == null ? -1 : reading.cpu));
+            ((TextView)view.findViewById(R.id.home_mem)).setText("内存  " + HomeMetrics.percent(reading == null ? -1 : reading.memory));
+            ((TextView)view.findViewById(R.id.home_net)).setText("网络  ↓ " + HomeMetrics.speed(reading == null ? -1 : reading.rx)
+                    + "  ↑ " + HomeMetrics.speed(reading == null ? -1 : reading.tx));
+            view.findViewById(R.id.home_net).setContentDescription("网络下载 " + HomeMetrics.speed(reading == null ? -1 : reading.rx)
+                    + "，上传 " + HomeMetrics.speed(reading == null ? -1 : reading.tx));
             return view;
         }
     }
 
-    /** 圆形头像：服务器名称首字符 + 按名称散列得到的柔和底色。 */
+    /** 使用统一的主机首字缩写，不用不同颜色宣示状态。 */
     private void bindAvatar(TextView avatarView, String name) {
         String initial = name.isEmpty()
                 ? "?"
                 : name.substring(0, 1).toUpperCase(Locale.getDefault());
         avatarView.setText(initial);
 
-        int colorRes = AVATAR_COLORS[(name.hashCode() & 0x7fffffff) % AVATAR_COLORS.length];
         GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(getResources().getColor(colorRes, getTheme()));
+        background.setShape(GradientDrawable.RECTANGLE);
+        float dp = getResources().getDisplayMetrics().density;
+        background.setCornerRadius(7 * dp);
+        background.setColor(getColor(R.color.background));
+        background.setStroke(Math.max(1, Math.round(dp)), getColor(R.color.card_stroke));
         avatarView.setBackground(background);
     }
 }

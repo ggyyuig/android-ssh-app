@@ -37,10 +37,16 @@ public class SshManager {
         void onStatus(String status);
 
         void onDisconnected(String reason);
+
+        /** Transport disappeared, not a clean shell exit or a host/authentication rejection. */
+        default void onTransportLost(String reason) { onDisconnected(reason); }
     }
 
     /** 所有网络操作共用的单线程执行器 */
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private static final ExecutorService CONNECTIONS = Executors.newFixedThreadPool(3);
+    private static final ExecutorService MONITOR_EXECUTOR = Executors.newFixedThreadPool(4);
 
     /** 单条命令执行专用的执行器，避免卡住的命令阻塞终端输入 */
     private static final ExecutorService EXEC_EXECUTOR = Executors.newSingleThreadExecutor();
@@ -81,26 +87,28 @@ public class SshManager {
         }
     }
 
-    public void connect(final ServerProfile profile, final Listener listener) {
-        EXECUTOR.execute(new Runnable() {
+    public void connect(final ServerProfile profile, final Listener listener, final ServerTrust trust) {
+        CONNECTIONS.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    open(profile, listener);
+                    if (!closed) open(profile, listener, trust);
                 } catch (Throwable t) {
                     cleanupQuietly();
                     if (!closed) {
-                        listener.onDisconnected(readableMessage(t));
+                        if (isNetworkFailure(t)) listener.onTransportLost(readableMessage(t));
+                        else listener.onDisconnected(readableMessage(t));
                     }
                 }
             }
         });
     }
 
-    private void open(final ServerProfile profile, final Listener listener) throws Exception {
+    private void open(final ServerProfile profile, final Listener listener, ServerTrust trust) throws Exception {
         listener.onStatus("正在连接 " + profile.host + "…");
 
         JSch jsch = new JSch();
+        jsch.setHostKeyRepository(trust);
         if ("key".equals(profile.authType)) {
             byte[] keyBytes = profile.privateKey.getBytes(StandardCharsets.UTF_8);
             byte[] phrase = (profile.passphrase == null || profile.passphrase.isEmpty())
@@ -113,7 +121,7 @@ public class SshManager {
         if ("password".equals(profile.authType)) {
             session.setPassword(profile.password);
         }
-        session.setConfig("StrictHostKeyChecking", "no");
+        session.setConfig("StrictHostKeyChecking", "yes");
         session.setServerAliveInterval(30000);
         session.connect(20000);
         if (closed) {
@@ -176,17 +184,52 @@ public class SshManager {
                         }
                     }
                     if (!closed) {
-                        listener.onDisconnected("连接已关闭");
+                        reportReaderEnd(listener, null);
                     }
                 } catch (Exception e) {
                     if (!closed) {
-                        listener.onDisconnected(readableMessage(e));
+                        reportReaderEnd(listener, e);
                     }
                 }
             }
         }, "ssh-reader");
         reader.setDaemon(true);
         reader.start();
+    }
+
+    private void reportReaderEnd(Listener listener, Exception error) {
+        final ChannelShell shell = channel;
+        final Session transport = session;
+        final String why = error == null ? "连接已关闭" : readableMessage(error);
+        if (shell != null && shell.getExitStatus() >= 0) {
+            listener.onDisconnected(why);
+        } else if (transport == null || !transport.isConnected() || isNetworkFailure(error)) {
+            listener.onTransportLost(why);
+        } else {
+            // JSch 0.2.20 tears down channels (waking this reader) before clearing its session
+            // connected bit. Recheck ambiguous EOF off the UI thread; a genuine shell-only EOF
+            // on a healthy transport is still a clean exit and must never reopen the shell.
+            EXEC_WATCHDOG.schedule(new Runnable() {
+                @Override public void run() {
+                    if (closed) return;
+                    if ((shell == null || shell.getExitStatus() < 0) && !transport.isConnected())
+                        listener.onTransportLost(why);
+                    else listener.onDisconnected(why);
+                }
+            }, 300L, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    // Fail closed on authentication, host-key, crypto/protocol and unknown failures. Only retry
+    // specific transport errors, including a wrapped socket failure while opening a new session.
+    static boolean isNetworkFailure(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof java.net.SocketException || t instanceof java.net.SocketTimeoutException ||
+                    t instanceof java.net.UnknownHostException || t instanceof java.io.EOFException)
+                return true;
+            if (t.getCause() == t) break;
+        }
+        return false;
     }
 
     /** 发送用户输入（UTF-8）。 */
@@ -214,7 +257,15 @@ public class SshManager {
      * 不经过交互式 shell，因此不会出现在终端里，适合命令中心的按钮操作。
      */
     public void exec(final String command, final ExecListener listener) {
-        EXEC_EXECUTOR.execute(new Runnable() {
+        exec(command, listener, EXEC_EXECUTOR);
+    }
+
+    void execMonitor(final String command, final ExecListener listener) {
+        exec(command, listener, MONITOR_EXECUTOR);
+    }
+
+    private void exec(final String command, final ExecListener listener, ExecutorService executor) {
+        executor.execute(new Runnable() {
             @Override
             public void run() {
                 String result;

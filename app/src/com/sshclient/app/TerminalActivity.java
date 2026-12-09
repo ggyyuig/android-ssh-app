@@ -42,7 +42,65 @@ public class TerminalActivity extends Activity {
     private WebView webView;
     private Handler handler;
     private ServerProfile profile;
-    private volatile SshManager ssh;
+    private volatile TerminalService.LiveSession live;
+    private SshManager activeManager() {
+        TerminalService.LiveSession current = live;
+        return current == null ? null : current.activeManager();
+    }
+    private String sessionKey;
+    private boolean resumed;
+    private boolean connectionRequested;
+    private String lastWorkspaceTab = "monitor";
+    private final Object overlayBackCallback = android.os.Build.VERSION.SDK_INT >= 33
+            ? PredictiveBack.create(this) : null;
+    private boolean overlayBackRegistered;
+    private long lastLayoutHaptic;
+
+    /** Only nested content intercepts Back. The platform owns the top-level gesture and preview. */
+    private static final class PredictiveBack {
+        static Object create(final TerminalActivity owner) {
+            return new android.window.OnBackInvokedCallback() {
+                @Override public void onBackInvoked() { owner.onBackPressed(); }
+            };
+        }
+        static void change(TerminalActivity owner, Object token, boolean register) {
+            android.window.OnBackInvokedDispatcher dispatcher = owner.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback cb = (android.window.OnBackInvokedCallback) token;
+            if (register) dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            else dispatcher.unregisterOnBackInvokedCallback(cb);
+        }
+    }
+
+    private void updateOverlayBack(boolean shouldIntercept) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || overlayBackRegistered == shouldIntercept) return;
+        PredictiveBack.change(this, overlayBackCallback, shouldIntercept);
+        overlayBackRegistered = shouldIntercept;
+    }
+
+    private void saveLastWorkspaceTab() {
+        if (profile != null) {
+            getSharedPreferences("ssh_workspace_tab", MODE_PRIVATE).edit()
+                    .putString(String.valueOf(profile.id),lastWorkspaceTab).apply();
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("sessionKey", sessionKey);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        startConnection();
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        if (isFinishing()) saveLastWorkspaceTab();
+        super.onPause();
+    }
 
     private final Object bufferLock = new Object();
     private final StringBuilder buffer = new StringBuilder();
@@ -99,6 +157,11 @@ public class TerminalActivity extends Activity {
             return;
         }
 
+        lastWorkspaceTab = getSharedPreferences("ssh_workspace_tab", MODE_PRIVATE)
+                .getString(String.valueOf(profile.id), "monitor");
+        sessionKey = TerminalService.keyFor(profile);
+        TerminalService.resume(sessionKey);
+
         // 加载完成的页面前后都用当前主题底色，避免亮色模式先闪一下黑屏
         webView.setBackgroundColor(ThemeHelper.isLight(this) ? 0xFFF6F8FA : 0xFF0D1117);
         WebSettings settings = webView.getSettings();
@@ -139,10 +202,48 @@ public class TerminalActivity extends Activity {
     }
 
     private void startConnection() {
+        if (!resumed || !pageReady || closing || connectionRequested) return;
+        connectionRequested = true;
         String message = getString(R.string.connecting_server, profile.host);
         callJs("window.termStatus(" + JSONObject.quote(message) + ");");
-        ssh = new SshManager();
-        ssh.connect(profile, listener);
+        try {
+            live = TerminalService.open(this, sessionKey, profile, new ServerTrust.Confirm() {
+                @Override public boolean approve(String value) { return confirmServerIdentity(value); }
+            });
+            live.attach(listener);
+        } catch (IllegalStateException | SecurityException e) {
+            listener.onDisconnected(e.toString());
+        }
+    }
+
+    private boolean confirmServerIdentity(String fingerprint) {
+        java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean approved = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicReference<AlertDialog> shown = new java.util.concurrent.atomic.AtomicReference<>();
+        handler.post(new Runnable() { @Override public void run() {
+            if (!resumed || closing || isFinishing() || isDestroyed()) {
+                finished.countDown();
+                return;
+            }
+            AlertDialog dialog = new AlertDialog.Builder(TerminalActivity.this)
+                    .setTitle("核对 SSH 主机指纹")
+                    .setMessage("请与服务器管理员或可信的主机控制台核对指纹。只有完全一致才允许登录。\n\n" + fingerprint)
+                    .setPositiveButton("指纹一致，信任", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                        if (!closing && !isFinishing()) approved.set(true);
+                    }})
+                    .setNegativeButton("取消连接", null)
+                    .create();
+            shown.set(dialog);
+            dialog.setOnDismissListener(new DialogInterface.OnDismissListener() { @Override public void onDismiss(DialogInterface d) { finished.countDown(); }});
+            dialog.show();
+        }});
+        try {
+            if (finished.await(60, java.util.concurrent.TimeUnit.SECONDS)) return approved.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        handler.post(new Runnable() { @Override public void run() { AlertDialog dialog = shown.get(); if (dialog != null) dialog.dismiss(); }});
+        return false;
     }
 
     private void callJs(String script) {
@@ -231,7 +332,7 @@ public class TerminalActivity extends Activity {
      * 同步异常也转换成失败 JSON，保证网页始终能收到一次回调。
      */
     private void startSftpRequest(final String requestId, final SftpAction action) {
-        final SshManager manager = ssh;
+        final SshManager manager = activeManager();
         if (manager == null) {
             postSftpResult(requestId, sftpErrorJson("尚未连接"));
             return;
@@ -421,6 +522,7 @@ public class TerminalActivity extends Activity {
                     if (closing || isFinishing() || isDestroyed()) {
                         return;
                     }
+                    // Only the service may close this attempt. A prior callback must not close a new session.
                     String shown = (reason == null || reason.trim().isEmpty())
                             ? getString(R.string.disconnected_unknown)
                             : reason;
@@ -489,7 +591,7 @@ public class TerminalActivity extends Activity {
                 deliverUploadDone(false, "无法读取所选文件");
                 return;
             }
-            final SshManager manager = ssh;
+            final SshManager manager = activeManager();
             if (manager == null) {
                 // 连接已断开：流尚未交给 SshManager，需要自行关闭
                 closeQuietly(input);
@@ -543,7 +645,7 @@ public class TerminalActivity extends Activity {
                 deliverDownloadDone(false, "无法写入所选文件");
                 return;
             }
-            final SshManager manager = ssh;
+            final SshManager manager = activeManager();
             if (manager == null) {
                 // 连接已断开：流尚未交给 SshManager，需要自行关闭
                 closeQuietly(output);
@@ -596,36 +698,37 @@ public class TerminalActivity extends Activity {
             return;
         }
         webView.evaluateJavascript(
-                "(window.handleAndroidBack && window.handleAndroidBack()) ? '1' : '0'",
+                "(window.handleAndroidBack && window.handleAndroidBack()) ? 'handled' : "
+                        + "(window.workspaceTab ? window.workspaceTab() : 'monitor')",
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {
-                        if (!"\"1\"".equals(value)) {
-                            closeSelf();
-                        }
+                        if ("\"handled\"".equals(value)) return;
+                        lastWorkspaceTab = "\"terminal\"".equals(value) ? "terminal" : "monitor";
+                        saveLastWorkspaceTab();
+                        closeSelf();
                     }
                 });
     }
 
     private void closeSelf() {
         closing = true;
-        if (ssh != null) {
-            ssh.disconnect();
-        }
         finish();
-        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+        }
     }
 
     @Override
     protected void onDestroy() {
         closing = true;
+        updateOverlayBack(false);
+        if (isFinishing()) saveLastWorkspaceTab();
         if (handler != null) {
             handler.removeCallbacks(flushRunnable);
         }
-        if (ssh != null) {
-            ssh.disconnect();
-            ssh = null;
-        }
+        if (live != null) live.detach(listener);
+        live = null;
         // 清空等待文件选择结果的临时状态，避免 Activity 销毁后残留
         pendingUploadDir = null;
         pendingDownloadPath = null;
@@ -637,7 +740,7 @@ public class TerminalActivity extends Activity {
 
         @JavascriptInterface
         public void sendInput(String data) {
-            SshManager manager = ssh;
+            SshManager manager = activeManager();
             if (manager != null) {
                 manager.send(data);
             }
@@ -645,7 +748,7 @@ public class TerminalActivity extends Activity {
 
         @JavascriptInterface
         public void resize(int cols, int rows) {
-            SshManager manager = ssh;
+            SshManager manager = activeManager();
             if (manager != null) {
                 manager.resize(cols, rows);
             }
@@ -657,9 +760,7 @@ public class TerminalActivity extends Activity {
                 @Override
                 public void run() {
                     closing = true;
-                    if (ssh != null) {
-                        ssh.disconnect();
-                    }
+                    TerminalService.pause(sessionKey);
                     finish();
                     overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
                 }
@@ -669,7 +770,7 @@ public class TerminalActivity extends Activity {
         /** 在独立 exec 通道执行命令，结果通过 window.execResult 回传。 */
         @JavascriptInterface
         public void exec(final String requestId, final String command) {
-            final SshManager manager = ssh;
+            final SshManager manager = activeManager();
             if (manager == null) {
                 handler.post(new Runnable() {
                     @Override
@@ -838,6 +939,42 @@ public class TerminalActivity extends Activity {
         }
 
         /** 返回 system / light / dark，供网页决定初始主题。 */
+        @JavascriptInterface
+        public void reportWorkspaceBackState(final boolean overlay, final String tab) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (closing || isFinishing() || isDestroyed()) return;
+                    lastWorkspaceTab = "terminal".equals(tab) ? "terminal" : "monitor";
+                    updateOverlayBack(overlay);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void layoutHaptic() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (webView == null || !resumed || closing || now - lastLayoutHaptic < 140L) return;
+                    lastLayoutHaptic = now;
+                    webView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getWorkspaceLayoutScope() {
+            return profile == null ? "" : String.valueOf(profile.id);
+        }
+
+        @JavascriptInterface
+        public String getLastWorkspaceTab() {
+            if (profile == null) return "monitor";
+            String value = getSharedPreferences("ssh_workspace_tab", MODE_PRIVATE)
+                    .getString(String.valueOf(profile.id), "monitor");
+            return "terminal".equals(value) ? "terminal" : "monitor";
+        }
+
         @JavascriptInterface
         public String getThemeMode() {
             return ThemeHelper.getMode(TerminalActivity.this);
