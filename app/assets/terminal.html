@@ -969,6 +969,15 @@
     }
 
     .sheet-input:focus { border-color: var(--accent); }
+    #sheet:has(#term-font-preview) { max-height:100%; overflow-y:auto; }
+    #sheet:has(#term-font-preview) label { display:block; color:var(--text); font-size:13px; font-weight:600; }
+    #font-preview-caption { margin:0 0 5px; color:var(--muted); font-size:12px; }
+    #term-font-preview {
+        margin:0 0 14px; padding:10px 12px; border:1px solid var(--border-soft);
+        border-radius:7px; background:var(--code-bg); color:var(--code-text);
+        white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.1; letter-spacing:normal;
+        -webkit-text-size-adjust:none; text-size-adjust:none;
+    }
 
     .sheet-note {
         font-size: 12px;
@@ -1275,6 +1284,8 @@
     .layout-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
     .layout-add { width:100%; }
     /* Monitor first: one reading per line, one overflow menu, one terminal strip. */
+    /* Header tools sit outside the stacked terminal/file views; sheets still cover them. */
+    #topbar { position:relative; z-index:40; overflow:visible; }
     #workspace-tools { position:relative; flex:0 0 auto; z-index:25; }
     #workspace-tools summary {
         display:grid; place-items:center; width:44px; height:44px; cursor:pointer;
@@ -1285,6 +1296,10 @@
         display:grid; position:absolute; inset-inline-end:0; top:100%; width:176px;
         border:1px solid var(--border); border-radius:7px; background:var(--panel);
         padding:4px 0;
+        max-width:calc(100vw - 32px);
+        max-height:calc(100vh - 60px);
+        max-height:calc(100dvh - 60px);
+        overflow-y:auto; overscroll-behavior:contain;
     }
     #workspace-tools:not([open]) #workspace-tool-list { display:none; }
     #workspace-tool-list button {
@@ -1327,7 +1342,8 @@
         min-width:0; min-height:40px; padding:0; border-radius:4px; font:600 12px/1 ui-monospace,monospace;
     }
     #view-center > #input-bar { margin:0 16px 12px; padding:5px; gap:5px; border:1px solid var(--border-soft); border-top:0; }
-    #view-center > #input-bar #key-visibility { display:none; }
+    #view-center > #input-bar #key-visibility { display:inline-block; }
+    #view-center > #input-bar #command-input { min-width:0; }
     #view-center > #input-bar #save-btn { width:42px; }
     #view-center > #input-bar #run-btn { padding-inline:12px; border-radius:5px; }
     #view-center > #input-bar #command-input { padding-inline:9px; border-radius:5px; }
@@ -1473,9 +1489,11 @@
     #commands-divider.dragging span, #commands-divider:focus-visible span { background:var(--accent); }
     #commands-divider:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
     #view-center:not(.inline-terminal-open) > #cmd-grid:not([hidden]) {
-        flex:0 0 var(--commands-panel-height,34vh); height:var(--commands-panel-height,34vh);
+        flex:1 0 var(--commands-panel-height,34vh); height:var(--commands-panel-height,34vh);
         min-height:0; max-height:none; padding:4px 16px 8px; overflow-y:auto;
     }
+    /* Once all full-sized cards fit, give surplus height back to the commands, not a blank strip. */
+    #view-center:not(.inline-terminal-open) > #stats[data-commands-split="roomy"] { flex:0 1 auto; }
     #view-center:not(.inline-terminal-open) #stats[data-commands-split="matrix"] {
         display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content;
         gap:5px 8px; align-content:start; overflow-y:auto; overscroll-behavior-y:contain;
@@ -1862,13 +1880,22 @@
             + '<option value="bold">系统等宽（粗体）</option><option value="courier">Courier（如已安装）</option></select>'
             + '<label for="term-font-size">字号 <output id="font-value"></output> px</label>'
             + '<input class="sheet-input" type="range" min="8" max="28" step="1" id="term-font-size">'
+            + '<div id="font-preview-caption">字号预览</div>'
+            + '<pre id="term-font-preview" aria-labelledby="font-preview-caption">demo:~$ AaBb 0123<br>终端样例：在线 86%</pre>'
             + '<button type="button" class="sheet-btn primary" id="font-done">完成</button>');
         var size = document.getElementById('term-font-size');
         var style = document.getElementById('term-font-style');
         var value = document.getElementById('font-value');
+        var preview = document.getElementById('term-font-preview');
+        function syncFontPreview() {
+            preview.style.fontSize = term.options.fontSize + 'px';
+            preview.style.fontFamily = term.options.fontFamily;
+            preview.style.fontWeight = term.options.fontWeight;
+        }
         size.value = fontSize;
         value.textContent = fontSize;
         style.value = fontStyle;
+        syncFontPreview();
         function applyFont() {
             fontSize = Number(size.value);
             fontStyle = style.value;
@@ -1876,6 +1903,7 @@
             term.options.fontSize = fontSize;
             term.options.fontFamily = fontFamilies[fontStyle];
             term.options.fontWeight = fontStyle === 'bold' ? 'bold' : 'normal';
+            syncFontPreview();
             requestAnimationFrame(doFit);
             try {
                 localStorage.setItem('ssh-term-font-size', String(fontSize));
@@ -2031,15 +2059,22 @@
     });
 
     var keyVisibility = document.getElementById('key-visibility');
-    var fullKeysVisible = false;
+    var fullKeysVisible = false, miniKeysVisible = true;
+    try {
+        fullKeysVisible = layoutValue('ssh-full-keys-visible-v1') === '1';
+        miniKeysVisible = layoutValue('ssh-mini-keys-visible-v1') !== '0';
+    } catch (ignored) {}
     function syncTerminalKeys() {
-        keysBar.hidden = termFullMode && !fullKeysVisible;
+        keysBar.hidden = !(termFullMode ? fullKeysVisible : miniKeysVisible);
         keyVisibility.setAttribute('aria-expanded', String(!keysBar.hidden));
+        keyVisibility.setAttribute('aria-label', keysBar.hidden ? '展开快捷按键' : '收起快捷按键');
     }
     keyVisibility.addEventListener('click', function () {
-        if (!termFullMode) return;
-        fullKeysVisible = !fullKeysVisible;
-        if (!fullKeysVisible) setCtrl(false);
+        if (termFullMode) fullKeysVisible = !fullKeysVisible;
+        else miniKeysVisible = !miniKeysVisible;
+        var visible = termFullMode ? fullKeysVisible : miniKeysVisible;
+        try { saveLayoutValue(termFullMode ? 'ssh-full-keys-visible-v1' : 'ssh-mini-keys-visible-v1', visible ? '1' : '0'); } catch (ignored) {}
+        if (!visible) setCtrl(false);
         syncTerminalKeys();
         requestAnimationFrame(doFit);
     });
@@ -3915,7 +3950,8 @@
         var b = splitBounds();
         var height = clampSplit(commandsRatio * b.space, b);
         gridEl.style.setProperty('--commands-panel-height', height + 'px');
-        var monitorHeight = statsEl.clientHeight;
+        // Select the tier from allocated space, not the natural height of a short set of cards.
+        var monitorHeight = b.space - height;
         var tier = monitorHeight <= 134 ? 'strip' : monitorHeight <= 300 ? 'matrix' : 'roomy';
         if (statsEl.dataset.commandsSplit !== tier) {
             var animateTiles = splitDrag && motionAllowed() && statsEl.animate;
@@ -3951,7 +3987,8 @@
             statsEl.removeAttribute('tabindex');
             statsEl.setAttribute('aria-label','服务器监控');
         }
-        var percent = Math.round(100 * height / b.space);
+        var actualHeight = clampSplit(gridEl.offsetHeight, b);
+        var percent = Math.round(100 * actualHeight / b.space);
         commandsDivider.setAttribute('aria-valuemin', String(Math.round(100 * b.min / b.space)));
         commandsDivider.setAttribute('aria-valuemax', String(Math.round(100 * b.max / b.space)));
         commandsDivider.setAttribute('aria-valuenow', String(percent));

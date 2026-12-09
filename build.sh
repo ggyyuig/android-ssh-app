@@ -135,8 +135,6 @@ info "步骤 4/11：aapt2 link 生成基础 APK 与 R.java"
     --java "$(win_path "$ROOT/build/gen")" \
     --min-sdk-version 26 \
     --target-sdk-version 34 \
-    --version-code 3 \
-    --version-name V1.1.0 \
     || fail "aapt2 link 失败"
 
 # ---------- 步骤 5：编译 Java 源码 ----------
