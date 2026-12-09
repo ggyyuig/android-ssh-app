@@ -45,4 +45,4 @@
 
 ## 源码
 
-仓库 `main` 分支包含 R10 源码。构建方式见 [README.md](README.md) 与 [BUILD_NOTES.md](BUILD_NOTES.md)。
+仓库 `main` 分支包含 R10 源码。构建方式见 [README.md](https://github.com/ggyyuig/android-ssh-app/blob/main/README.md) 与 [BUILD_NOTES.md](https://github.com/ggyyuig/android-ssh-app/blob/main/BUILD_NOTES.md)。
